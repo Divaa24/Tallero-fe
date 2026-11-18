@@ -1,32 +1,48 @@
-import Link from 'next/link';
-
-interface SidebarFooterProps {
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
+import { errorMessage } from "@/lib/api";
+export default function SidebarFooter({
+  isCollapsed,
+}: {
   isCollapsed: boolean;
-}
-
-export default function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
+}) {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
-    <div className="p-3.5 border-t border-slate-100 space-y-2.5">
+    <div className="space-y-3 border-t border-slate-100 p-4">
       {!isCollapsed && (
-        <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
-          <span className="block text-[10px] text-slate-400">
-            Login sebagai:
-          </span>
-          <span className="text-xs font-bold text-[#013C58]">Super Admin</span>
-        </div>
+        <p className="text-xs text-slate-500">
+          Login sebagai
+          <br />
+          <strong className="text-tallero-navy">{user?.name}</strong>
+        </p>
       )}
-
-      <Link
-        href="/login"
-        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors ${
-          isCollapsed ? 'justify-center' : ''
-        }`}
+      <button
+        disabled={busy}
+        className="text-sm font-semibold text-red-700"
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await logout();
+            router.replace("/login");
+          } catch (e) {
+            setError(errorMessage(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
       >
-        <div className="w-7 h-7 rounded-full bg-[#013C58] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-          A
-        </div>
-        {!isCollapsed && <span>Keluar</span>}
-      </Link>
+        {busy ? "Memproses…" : "Keluar"}
+      </button>
+      {error && (
+        <p role="alert" className="text-xs text-red-700">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

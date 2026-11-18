@@ -1,21 +1,44 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { api, errorMessage } from "@/lib/api";
+import { ErrorNotice } from "@/components/workshop/ui";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
+    name: "",
+    phone: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Register Submit:', formData);
+    if (busy) return;
+    if (formData.password !== formData.confirmPassword) {
+      setError("Konfirmasi password tidak cocok");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { confirmPassword, ...body } = formData;
+      void confirmPassword;
+      await api.post("/auth/register", body);
+      router.push(`/verify-otp?email=${encodeURIComponent(formData.email)}`);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -48,6 +71,7 @@ export default function RegisterPage() {
 
         {/* Form Container */}
         <div className="w-full max-w-md mx-auto">
+          <ErrorNotice message={error} />
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Field Nama */}
             <div>
@@ -58,12 +82,28 @@ export default function RegisterPage() {
                 type="text"
                 placeholder="Masukkan nama lengkap"
                 value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
                 className="w-full bg-white/10 text-white placeholder-gray-400 rounded-2xl px-5 py-3.5 border border-white/10 focus:outline-none focus:border-tallero-amber focus:ring-1 focus:ring-tallero-amber transition-all text-sm"
                 required
               />
             </div>
 
+            <label className="block text-sm text-white">
+              Nomor telepon
+              <input
+                aria-label="Nomor telepon"
+                type="tel"
+                required
+                value={formData.phone}
+                onChange={(e) =>
+                  setFormData({ ...formData, phone: e.target.value })
+                }
+                className="mt-2 w-full rounded-2xl border border-white/10 bg-white/10 px-5 py-3.5 text-white"
+                placeholder="081234567890"
+              />
+            </label>
             {/* Field Email */}
             <div>
               <label className="block text-xs font-medium text-gray-200 mb-2">
@@ -73,7 +113,9 @@ export default function RegisterPage() {
                 type="email"
                 placeholder="xxxx.08@gmail.com"
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
                 className="w-full bg-white/10 text-white placeholder-gray-400 rounded-2xl px-5 py-3.5 border border-white/10 focus:outline-none focus:border-tallero-amber focus:ring-1 focus:ring-tallero-amber transition-all text-sm"
                 required
               />
@@ -88,10 +130,12 @@ export default function RegisterPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     placeholder="••••••"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, password: e.target.value })
+                    }
                     className="w-full bg-white/10 text-white placeholder-gray-400 rounded-2xl px-4 py-3.5 pr-10 border border-white/10 focus:outline-none focus:border-tallero-amber focus:ring-1 focus:ring-tallero-amber transition-all text-sm"
                     required
                   />
@@ -100,11 +144,13 @@ export default function RegisterPage() {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-300 hover:text-white transition-colors"
                   >
-                    <i className={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    <i
+                      className={`fa-solid ${showPassword ? "fa-eye-slash" : "fa-eye"}`}
+                    ></i>
                   </button>
                 </div>
               </div>
-     
+
               {/* Ulangi Password */}
               <div>
                 <label className="block text-xs font-medium text-gray-200 mb-2">
@@ -112,10 +158,15 @@ export default function RegisterPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type={showConfirmPassword ? 'text' : 'password'}
+                    type={showConfirmPassword ? "text" : "password"}
                     placeholder="••••••"
                     value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        confirmPassword: e.target.value,
+                      })
+                    }
                     className="w-full bg-white/10 text-white placeholder-gray-400 rounded-2xl px-4 py-3.5 pr-10 border border-white/10 focus:outline-none focus:border-tallero-amber focus:ring-1 focus:ring-tallero-amber transition-all text-sm"
                     required
                   />
@@ -124,7 +175,9 @@ export default function RegisterPage() {
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-300 hover:text-white transition-colors"
                   >
-                    <i className={`fa-solid ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                    <i
+                      className={`fa-solid ${showConfirmPassword ? "fa-eye-slash" : "fa-eye"}`}
+                    ></i>
                   </button>
                 </div>
               </div>
@@ -133,17 +186,21 @@ export default function RegisterPage() {
             {/* Tombol Daftar */}
             <button
               type="submit"
+              disabled={busy}
               className="w-full bg-tallero-amber hover:bg-tallero-orange text-tallero-navy font-bold rounded-2xl py-3.5 text-sm transition-all shadow-lg active:scale-[0.99] mt-4"
             >
-              Daftar
+              {busy ? "Memproses…" : "Daftar"}
             </button>
           </form>
 
           {/* Link Ke Login */}
           <div className="text-center mt-6">
             <p className="text-xs text-gray-300">
-              Sudah punya akun?{' '}
-              <Link href="/login" className="text-tallero-sky font-semibold hover:underline">
+              Sudah punya akun?{" "}
+              <Link
+                href="/login"
+                className="text-tallero-sky font-semibold hover:underline"
+              >
                 Masuk di sini
               </Link>
             </p>
@@ -152,9 +209,7 @@ export default function RegisterPage() {
 
         {/* Footer Copyright */}
         <div className="text-center pt-8">
-          <p className="text-xs text-gray-400">
-            © 2026 Tallero Services.
-          </p>
+          <p className="text-xs text-gray-400">© 2026 Tallero Services.</p>
         </div>
       </div>
     </div>

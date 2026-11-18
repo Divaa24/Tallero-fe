@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tallero Auto â€” Frontend Web
 
-## Getting Started
+Next.js App Router untuk customer, admin, dan mekanik. Data operasional berasal dari backend Express/PostgreSQL pada repository `be-tallero-web`.
 
-First, run the development server:
+## Menjalankan lokal
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Nyalakan PostgreSQL melalui DBngin.
+2. Jalankan backend dari repository `be-tallero-web` dengan `npm run dev`. Backend lokal menggunakan port 5000. Pastikan `DATABASE_URL` dan `TEST_DATABASE_URL` menunjuk database terpisah, `WEB_URL=http://localhost:3000`, dan CORS mengizinkan origin frontend.
+3. Dari repository frontend, jalankan `npm ci`, salin `.env.example` ke `.env.local` bila belum ada, kemudian `npm run dev`.
+4. Buka http://localhost:3000. API default adalah `http://localhost:5000/api/v1`; dapat diubah dengan `NEXT_PUBLIC_API_URL`. Variabel publik ini dibaca saat build.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Untuk menjalankan build produksi lokal: `npm run build`, lalu `npm start`. Backend tetap dapat berjalan dalam mode development untuk email console lokal.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Database development baru memakai initial migration backend; gunakan `npx prisma migrate deploy` hanya pada database baru yang sesuai petunjuk backend. Jangan menjalankan reset/migrasi pada database lama. Admin awal menggunakan `SEED_ADMIN_*` pada `.env` backend. Seed demo lengkap bersifat opsional, bukan syarat menjalankan frontend. Master data outlet, layanan, dan akun staf dapat dikelola melalui UI admin.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Alur yang terhubung
 
-## Learn More
+- Publik: katalog layanan dan outlet, login, register, verifikasi OTP, lupa/reset password.
+- Customer: kendaraan, riwayat/reminder, ketersediaan jadwal, booking, QR check-in, persetujuan tambahan, status pengerjaan, pembayaran, invoice, ulasan dan tip.
+- Admin: dashboard/laporan dan ekspor, booking dan tindakan bengkel, outlet/jam operasional/penutupan, layanan/kategori, akun staf, suku cadang dan stok.
+- Mekanik: antrean outlet, claim-next, inspeksi, item tambahan, foto dan status siap.
+- Semua sesi: notifikasi dan pembaruan Socket.IO, logout, serta ganti password wajib bagi staf baru.
 
-To learn more about Next.js, take a look at the following resources:
+Access token hanya disimpan dalam memori. Refresh token memakai cookie httpOnly backend, request `withCredentials`, dan header `X-Client: web`. Refresh dikoordinasikan antarreques dan tab; role guard tetap dilengkapi otorisasi backend. Browser harus memakai hostname konsisten (`localhost` di frontend dan backend).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Verifikasi
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Jalankan `npm run lint`, `npx tsc --noEmit`, dan `npm run build`. Suite unit/integrasi PostgreSQL berada di repository backend dan dijalankan dengan `npm test`.
 
-## Deploy on Vercel
+Verifikasi browser lokal mencakup login tiga role, register/OTP/reset/ganti password, kendaraan, booking/ketersediaan/QR, pembatalan, master data admin, ekspor XLSX, pemulihan sesi, logout dan tampilan mobile. Rincian hasil dan batasan ada di `be-tallero-web/docs/VERIFICATION_2026-11-18.md`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Pada pemeriksaan terbaru 18 November 2026, Server Key sandbox diterima dan sesi Snap/halaman checkout berhasil diuji. Client Key masih berformat production; selaraskan dengan sandbox sebelum embed Snap/Core API. Settlement nyata belum diuji. Email lokal memakai driver console; pengiriman Gmail dan push Expo nyata belum diverifikasi. Jangan memasukkan secret backend ke variabel `NEXT_PUBLIC_*`.

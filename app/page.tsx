@@ -1,7 +1,11 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useApi } from "@/hooks/use-api";
+import { Service, Outlet, rupiah, localDate } from "@/lib/types";
+import { ErrorNotice } from "@/components/workshop/ui";
 
 interface ServicePackage {
   id: string;
@@ -16,131 +20,60 @@ interface ServicePackage {
   image: string;
 }
 
-const servicePackages: ServicePackage[] = [
-  {
-    id: 'srv-1',
-    badge: 'TERLARIS',
-    category: 'Perawatan Rutin',
-    title: 'Servis Berkala & Tune Up 3D',
-    price: 'Rp 550.000',
-    duration: '± 90 Menit',
-    mileage: '10.000 KM',
-    warranty: 'Garansi 14 Hari',
-    partType: 'Scan OBD2',
-    image:
-      'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'srv-2',
-    category: 'Perawatan Rutin',
-    title: 'Ganti Oli Sintetik & Filter',
-    price: 'Rp 350.000',
-    duration: '± 30 Menit',
-    mileage: '5.000 KM',
-    warranty: 'Oli Original',
-    partType: 'Cek 15 Titik',
-    image:
-      'https://images.unsplash.com/photo-1635773054018-22c38833e134?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'srv-3',
-    category: 'Kaki-Kaki',
-    title: 'Spooring 3D, Balancing & Rem',
-    price: 'Rp 250.000',
-    duration: '± 45 Menit',
-    mileage: '4 Roda',
-    warranty: 'Kalibrasi 3D',
-    partType: 'Cek Kampas',
-    image:
-      'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'srv-4',
-    category: 'AC & Aki',
-    title: 'Flushing AC & Cek Kelistrikan',
-    price: 'Rp 320.000',
-    duration: '± 60 Menit',
-    mileage: 'Freon R134a',
-    warranty: 'Tes Aki',
-    partType: 'Filter Kabin',
-    image:
-      'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'srv-5',
-    category: 'Mesin',
-    title: 'Overhaul Ringan & Ganti Kopling',
-    price: 'Rp 1.250.000',
-    duration: '± 4 Jam',
-    mileage: 'Part OEM',
-    warranty: 'Garansi 30 Hari',
-    partType: 'Test Drive',
-    image:
-      'https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 'srv-6',
-    category: 'AC & Aki',
-    title: 'Penggantian Aki & Cek Alternator',
-    price: 'Rp 780.000',
-    duration: '± 25 Menit',
-    mileage: 'Aki Kering',
-    warranty: 'Garansi 12 Bln',
-    partType: 'Gratis Pasang',
-    image:
-      'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80',
-  },
+const carBrands = [
+  "TOYOTA",
+  "HONDA",
+  "MITSUBISHI",
+  "SUZUKI",
+  "DAIHATSU",
+  "HYUNDAI",
 ];
-
-const filterTabs = ['Semua', 'Perawatan Rutin', 'Kaki-Kaki', 'AC & Aki', 'Mesin'];
-
-const carBrands = ['TOYOTA', 'HONDA', 'MITSUBISHI', 'SUZUKI', 'DAIHATSU', 'HYUNDAI'];
 
 const testimonials = [
   {
-    name: 'Rendra Pratama',
-    car: 'Toyota Innova Reborn',
+    name: "Rendra Pratama",
+    car: "Toyota Innova Reborn",
     comment:
-      'Booking jam 10 pagi lewat web, sampai lokasi langsung masuk Pit 1 tanpa nunggu lama. Estimasi biaya dari awal sampai selesai sesuai nota.',
+      "Booking jam 10 pagi lewat web, sampai lokasi langsung masuk Pit 1 tanpa nunggu lama. Estimasi biaya dari awal sampai selesai sesuai nota.",
   },
   {
-    name: 'Nadia Kusuma',
-    car: 'Honda HR-V',
+    name: "Nadia Kusuma",
+    car: "Honda HR-V",
     comment:
-      'Mekaniknya komunikatif dan nunjukin langsung kondisi kampas rem sebelum diganti. Ruang tunggunya bersih dan progres servis bisa dipantau.',
+      "Mekaniknya komunikatif dan nunjukin langsung kondisi kampas rem sebelum diganti. Ruang tunggunya bersih dan progres servis bisa dipantau.",
   },
   {
-    name: 'Fajar Nugroho',
-    car: 'Mitsubishi Pajero Sport',
+    name: "Fajar Nugroho",
+    car: "Mitsubishi Pajero Sport",
     comment:
-      'Spooring 3D dan tune up di cabang Depok hasilnya berasa banget, setir kembali lurus dan tarikan mesin jauh lebih enteng.',
+      "Spooring 3D dan tune up di cabang Depok hasilnya berasa banget, setir kembali lurus dan tarikan mesin jauh lebih enteng.",
   },
 ];
 
 const workshopArticles = [
   {
-    date: '12 Nov 2026',
-    title: 'Tanda Kampas Rem Mulai Menipis dan Kapan Harus Diganti',
+    date: "12 Nov 2026",
+    title: "Tanda Kampas Rem Mulai Menipis dan Kapan Harus Diganti",
     excerpt:
-      'Kenali bunyi decit halus serta perubahan jarak pengereman agar keselamatan berkendara tetap terjaga.',
+      "Kenali bunyi decit halus serta perubahan jarak pengereman agar keselamatan berkendara tetap terjaga.",
     image:
-      'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=600&q=80',
+      "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=600&q=80",
   },
   {
-    date: '08 Nov 2026',
-    title: 'Pentingnya Spooring & Balancing Setiap 10.000 Kilometer',
+    date: "08 Nov 2026",
+    title: "Pentingnya Spooring & Balancing Setiap 10.000 Kilometer",
     excerpt:
-      'Sudut roda yang bergeser membuat ban cepat habis sebelah dan setir terasa bergetar di kecepatan tinggi.',
+      "Sudut roda yang bergeser membuat ban cepat habis sebelah dan setir terasa bergetar di kecepatan tinggi.",
     image:
-      'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=600&q=80',
+      "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=600&q=80",
   },
   {
-    date: '03 Nov 2026',
-    title: 'Tips Memilih Viskositas Oli Mesin Sesuai Usia Kendaraan',
+    date: "03 Nov 2026",
+    title: "Tips Memilih Viskositas Oli Mesin Sesuai Usia Kendaraan",
     excerpt:
-      'Panduan praktis membaca kode SAE pada kemasan oli agar pelumasan komponen mesin bekerja optimal.',
+      "Panduan praktis membaca kode SAE pada kemasan oli agar pelumasan komponen mesin bekerja optimal.",
     image:
-      'https://images.unsplash.com/photo-1635773054018-22c38833e134?auto=format&fit=crop&w=600&q=80',
+      "https://images.unsplash.com/photo-1635773054018-22c38833e134?auto=format&fit=crop&w=600&q=80",
   },
 ];
 
@@ -156,20 +89,47 @@ function SectionDivider() {
 
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('Semua');
-  const [savedIds, setSavedIds] = useState<string[]>(['srv-1']);
-  const [selectedBranch, setSelectedBranch] = useState('Cabang Utama Depok');
-  const [selectedService, setSelectedService] = useState('Servis Berkala & Tune Up 3D');
-  const [selectedDate, setSelectedDate] = useState('2026-11-16');
+  const [activeTab, setActiveTab] = useState("Semua");
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [selectedBranch, setSelectedBranch] = useState("");
+  const [selectedService, setSelectedService] = useState("");
+  const [selectedDate, setSelectedDate] = useState(() =>
+    localDate(new Date(Date.now() + 86400000)),
+  );
 
+  const catalog = useApi<Service[]>("/services?limit=100");
+  const outlets = useApi<Outlet[]>("/outlets?limit=100");
+  const servicePackages: ServicePackage[] = (catalog.data || []).map((s) => ({
+    id: String(s.id),
+    title: s.name,
+    badge: s.badge || undefined,
+    category: s.category.name,
+    price: rupiah(s.price),
+    duration: `${s.estimatedMinutes} menit`,
+    mileage:
+      s.vehicleType === "MOTORCYCLE"
+        ? "Sepeda motor"
+        : s.vehicleType === "CAR"
+          ? "Mobil"
+          : "Semua kendaraan",
+    warranty: "Detail layanan",
+    partType: s.description || s.category.name,
+    image:
+      s.imageUrl ||
+      "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=800&q=80",
+  }));
+  const filterTabs = [
+    "Semua",
+    ...new Set(servicePackages.map((s) => s.category)),
+  ];
   const toggleSave = (id: string) => {
     setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
   const visiblePackages =
-    activeTab === 'Semua'
+    activeTab === "Semua"
       ? servicePackages.slice(0, 3)
       : servicePackages.filter((item) => item.category === activeTab);
 
@@ -189,13 +149,25 @@ export default function LandingPage() {
             </span>
           </div>
           <div className="flex items-center gap-3.5 text-slate-300">
-            <a href="#kontak" aria-label="Facebook" className="hover:text-tallero-sky transition-colors">
+            <a
+              href="#kontak"
+              aria-label="Facebook"
+              className="hover:text-tallero-sky transition-colors"
+            >
               <i className="fa-brands fa-facebook-f"></i>
             </a>
-            <a href="#kontak" aria-label="Instagram" className="hover:text-tallero-sky transition-colors">
+            <a
+              href="#kontak"
+              aria-label="Instagram"
+              className="hover:text-tallero-sky transition-colors"
+            >
               <i className="fa-brands fa-instagram"></i>
             </a>
-            <a href="#kontak" aria-label="WhatsApp" className="hover:text-tallero-sky transition-colors">
+            <a
+              href="#kontak"
+              aria-label="WhatsApp"
+              className="hover:text-tallero-sky transition-colors"
+            >
               <i className="fa-brands fa-whatsapp"></i>
             </a>
           </div>
@@ -218,19 +190,34 @@ export default function LandingPage() {
             <Link href="#beranda" className="text-tallero-navy font-semibold">
               Beranda
             </Link>
-            <Link href="#tentang" className="hover:text-tallero-navy transition-colors">
+            <Link
+              href="#tentang"
+              className="hover:text-tallero-navy transition-colors"
+            >
               Tentang Kami
             </Link>
-            <Link href="#layanan" className="hover:text-tallero-navy transition-colors">
+            <Link
+              href="#layanan"
+              className="hover:text-tallero-navy transition-colors"
+            >
               Paket Servis
             </Link>
-            <Link href="#keunggulan" className="hover:text-tallero-navy transition-colors">
+            <Link
+              href="#keunggulan"
+              className="hover:text-tallero-navy transition-colors"
+            >
               Keunggulan
             </Link>
-            <Link href="#artikel" className="hover:text-tallero-navy transition-colors">
+            <Link
+              href="#artikel"
+              className="hover:text-tallero-navy transition-colors"
+            >
               Artikel
             </Link>
-            <Link href="#kontak" className="hover:text-tallero-navy transition-colors">
+            <Link
+              href="#kontak"
+              className="hover:text-tallero-navy transition-colors"
+            >
               Kontak
             </Link>
           </div>
@@ -256,22 +243,60 @@ export default function LandingPage() {
             className="md:hidden p-1.5 text-tallero-navy"
             aria-label="Menu"
           >
-            <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'} text-lg`}></i>
+            <i
+              className={`fa-solid ${mobileMenuOpen ? "fa-xmark" : "fa-bars"} text-lg`}
+            ></i>
           </button>
         </div>
 
         {mobileMenuOpen && (
           <div className="md:hidden mt-3 pt-3 border-t border-slate-100 flex flex-col gap-2.5 text-xs font-medium text-slate-700">
-            <Link href="#beranda" onClick={() => setMobileMenuOpen(false)} className="py-1">Beranda</Link>
-            <Link href="#tentang" onClick={() => setMobileMenuOpen(false)} className="py-1">Tentang Kami</Link>
-            <Link href="#layanan" onClick={() => setMobileMenuOpen(false)} className="py-1">Paket Servis</Link>
-            <Link href="#keunggulan" onClick={() => setMobileMenuOpen(false)} className="py-1">Keunggulan</Link>
-            <Link href="#kontak" onClick={() => setMobileMenuOpen(false)} className="py-1">Kontak</Link>
+            <Link
+              href="#beranda"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-1"
+            >
+              Beranda
+            </Link>
+            <Link
+              href="#tentang"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-1"
+            >
+              Tentang Kami
+            </Link>
+            <Link
+              href="#layanan"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-1"
+            >
+              Paket Servis
+            </Link>
+            <Link
+              href="#keunggulan"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-1"
+            >
+              Keunggulan
+            </Link>
+            <Link
+              href="#kontak"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-1"
+            >
+              Kontak
+            </Link>
             <div className="flex gap-2 pt-2">
-              <Link href="/login" className="flex-1 text-center py-2 border border-slate-200 rounded-lg">
+              <Link
+                href="/login"
+                className="flex-1 text-center py-2 border border-slate-200 rounded-lg"
+              >
                 Masuk
               </Link>
-              <Link href="/register" className="flex-1 text-center py-2 bg-tallero-navy text-white rounded-lg font-semibold">
+              <Link
+                href="/register"
+                className="flex-1 text-center py-2 bg-tallero-navy text-white rounded-lg font-semibold"
+              >
                 Booking Servis
               </Link>
             </div>
@@ -304,7 +329,9 @@ export default function LandingPage() {
             </h1>
 
             <p className="text-xs sm:text-sm font-normal text-slate-600 leading-relaxed max-w-md">
-              Pesan jadwal servis kendaraanmu secara online tanpa antre lama, dapatkan rincian estimasi biaya transparan, dan ditangani langsung oleh mekanik bersertifikat.
+              Pesan jadwal servis kendaraanmu secara online tanpa antre lama,
+              dapatkan rincian estimasi biaya transparan, dan ditangani langsung
+              oleh mekanik bersertifikat.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -326,7 +353,10 @@ export default function LandingPage() {
           {/* Kanan: Visual Mobil */}
           <div className="lg:col-span-6">
             <div className="rounded-2xl overflow-hidden shadow-lg border border-white bg-white">
-              <img
+              <Image
+                unoptimized
+                width={1200}
+                height={800}
                 src="https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1100&q=85"
                 alt="Perawatan Kendaraan Tallero Auto Service"
                 className="w-full h-[240px] sm:h-[290px] object-cover object-center"
@@ -348,9 +378,12 @@ export default function LandingPage() {
                 aria-label="Pilih Cabang Bengkel"
                 className="w-full text-xs font-semibold text-tallero-navy bg-transparent focus:outline-none cursor-pointer"
               >
-                <option value="Cabang Utama Depok">Cabang Utama Depok</option>
-                <option value="Cabang Bogor City">Cabang Bogor City</option>
-                <option value="Cabang Jakarta Selatan">Cabang Jakarta Selatan</option>
+                <option value="">Pilih outlet</option>
+                {outlets.data?.map((o) => (
+                  <option value={o.id} key={o.id}>
+                    {o.name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -364,10 +397,12 @@ export default function LandingPage() {
                 aria-label="Jenis Layanan"
                 className="w-full text-xs font-semibold text-tallero-navy bg-transparent focus:outline-none cursor-pointer"
               >
-                <option value="Servis Berkala & Tune Up 3D">Servis Berkala &amp; Tune Up</option>
-                <option value="Ganti Oli Sintetik & Filter">Ganti Oli &amp; Filter</option>
-                <option value="Spooring 3D, Balancing & Rem">Spooring &amp; Balancing</option>
-                <option value="Flushing AC & Cek Kelistrikan">Servis AC &amp; Aki</option>
+                <option value="">Pilih layanan</option>
+                {servicePackages.map((service) => (
+                  <option value={service.id} key={service.id}>
+                    {service.title}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -386,7 +421,7 @@ export default function LandingPage() {
 
             <div className="pt-3 md:pt-0 md:pl-3">
               <Link
-                href="/register"
+                href={`/user/dashboard?outlet=${selectedBranch}&service=${selectedService}&date=${selectedDate}`}
                 className="block w-full text-center py-2.5 px-4 rounded-lg bg-tallero-navy hover:bg-tallero-teal text-white font-bold text-xs transition-colors shadow-xs"
               >
                 Booking Pit
@@ -428,9 +463,12 @@ export default function LandingPage() {
             <div className="w-12 h-12 mx-auto rounded-xl bg-tallero-sky/30 text-tallero-navy flex items-center justify-center text-base">
               <i className="fa-solid fa-location-dot"></i>
             </div>
-            <h3 className="font-semibold text-sm text-tallero-navy">Pilih Lokasi Cabang</h3>
+            <h3 className="font-semibold text-sm text-tallero-navy">
+              Pilih Lokasi Cabang
+            </h3>
             <p className="text-xs font-normal text-slate-500 leading-relaxed">
-              Tentukan outlet Tallero terdekat di Depok, Bogor, atau Jakarta Selatan sesuai domisili Anda.
+              Tentukan outlet Tallero terdekat di Depok, Bogor, atau Jakarta
+              Selatan sesuai domisili Anda.
             </p>
           </div>
 
@@ -438,9 +476,12 @@ export default function LandingPage() {
             <div className="w-12 h-12 mx-auto rounded-xl bg-tallero-navy text-tallero-amber flex items-center justify-center text-base shadow-sm">
               <i className="fa-regular fa-calendar-check"></i>
             </div>
-            <h3 className="font-semibold text-sm text-tallero-navy">Tentukan Jadwal &amp; Paket</h3>
+            <h3 className="font-semibold text-sm text-tallero-navy">
+              Tentukan Jadwal &amp; Paket
+            </h3>
             <p className="text-xs font-normal text-slate-500 leading-relaxed">
-              Pilih paket perawatan berkala atau keluhan spesifik beserta jam kedatangan untuk mengunci slot pit.
+              Pilih paket perawatan berkala atau keluhan spesifik beserta jam
+              kedatangan untuk mengunci slot pit.
             </p>
           </div>
 
@@ -448,21 +489,30 @@ export default function LandingPage() {
             <div className="w-12 h-12 mx-auto rounded-xl bg-tallero-sky/30 text-tallero-navy flex items-center justify-center text-base">
               <i className="fa-solid fa-car"></i>
             </div>
-            <h3 className="font-semibold text-sm text-tallero-navy">Datang &amp; Pantau Pengerjaan</h3>
+            <h3 className="font-semibold text-sm text-tallero-navy">
+              Datang &amp; Pantau Pengerjaan
+            </h3>
             <p className="text-xs font-normal text-slate-500 leading-relaxed">
-              Tunjukkan kode booking saat tiba, konfirmasi estimasi biaya, dan pantau progres mekanik secara langsung.
+              Tunjukkan kode booking saat tiba, konfirmasi estimasi biaya, dan
+              pantau progres mekanik secara langsung.
             </p>
           </div>
         </div>
       </section>
 
       {/* 7. ABOUT US + SUV IMAGE + 4 STAT CARDS (Persis image_56cb65.png) */}
-      <section id="tentang" className="pt-14 pb-6 px-6 bg-[#f5f9fc] border-t border-slate-200/70">
+      <section
+        id="tentang"
+        className="pt-14 pb-6 px-6 bg-[#f5f9fc] border-t border-slate-200/70"
+      >
         <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Kiri: Visual Mobil SUV Gagah */}
           <div className="lg:col-span-6">
             <div className="rounded-2xl overflow-hidden shadow-md border border-slate-200/80 bg-white">
-              <img
+              <Image
+                unoptimized
+                width={1200}
+                height={800}
                 src="https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=85"
                 alt="SUV Perawatan Bengkel Tallero"
                 className="w-full h-[260px] sm:h-[310px] object-cover"
@@ -484,10 +534,15 @@ export default function LandingPage() {
             </div>
 
             <p className="text-xs font-normal text-slate-600 leading-relaxed">
-              Tallero Auto Service hadir untuk memudahkan pemilik kendaraan mendapatkan perawatan berkala tanpa antre panjang. Setiap unit diperiksa menggunakan scanner diagnostik OBD2 dan peralatan kalibrasi 3D modern.
+              Tallero Auto Service hadir untuk memudahkan pemilik kendaraan
+              mendapatkan perawatan berkala tanpa antre panjang. Setiap unit
+              diperiksa menggunakan scanner diagnostik OBD2 dan peralatan
+              kalibrasi 3D modern.
             </p>
             <p className="text-xs font-normal text-slate-600 leading-relaxed">
-              Seluruh penggantian suku cadang dikonfirmasikan terlebih dahulu kepada pemilik kendaraan dengan rincian harga yang transparan dan bergaransi resmi.
+              Seluruh penggantian suku cadang dikonfirmasikan terlebih dahulu
+              kepada pemilik kendaraan dengan rincian harga yang transparan dan
+              bergaransi resmi.
             </p>
 
             <div className="pt-2 flex items-center gap-6">
@@ -501,7 +556,9 @@ export default function LandingPage() {
               </div>
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-tallero-amber to-[#d98a00] text-tallero-navy flex flex-col items-center justify-center shadow-sm shrink-0">
                 <span className="text-xs font-bold leading-none">14</span>
-                <span className="text-[8px] font-bold uppercase">Hari Garansi</span>
+                <span className="text-[8px] font-bold uppercase">
+                  Hari Garansi
+                </span>
               </div>
             </div>
           </div>
@@ -512,22 +569,30 @@ export default function LandingPage() {
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-md text-center space-y-1">
             <i className="fa-regular fa-face-smile text-tallero-teal text-xl"></i>
             <p className="text-lg font-bold text-tallero-navy">4.780+</p>
-            <p className="text-[11px] font-normal text-slate-500">Pelanggan Puas</p>
+            <p className="text-[11px] font-normal text-slate-500">
+              Pelanggan Puas
+            </p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-md text-center space-y-1">
             <i className="fa-solid fa-warehouse text-tallero-amber text-xl"></i>
             <p className="text-lg font-bold text-tallero-navy">15 Pit</p>
-            <p className="text-[11px] font-normal text-slate-500">Lift &amp; Spooring 3D</p>
+            <p className="text-[11px] font-normal text-slate-500">
+              Lift &amp; Spooring 3D
+            </p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-md text-center space-y-1">
             <i className="fa-solid fa-car-side text-tallero-teal text-xl"></i>
             <p className="text-lg font-bold text-tallero-navy">7.890+</p>
-            <p className="text-[11px] font-normal text-slate-500">Unit Terservis</p>
+            <p className="text-[11px] font-normal text-slate-500">
+              Unit Terservis
+            </p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-md text-center space-y-1">
             <i className="fa-solid fa-location-dot text-tallero-amber text-xl"></i>
             <p className="text-lg font-bold text-tallero-navy">3 Cabang</p>
-            <p className="text-[11px] font-normal text-slate-500">Depok, Bogor &amp; Jaksel</p>
+            <p className="text-[11px] font-normal text-slate-500">
+              Depok, Bogor &amp; Jaksel
+            </p>
           </div>
         </div>
       </section>
@@ -545,6 +610,7 @@ export default function LandingPage() {
 
           {/* Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 pt-6">
+            <ErrorNotice message={catalog.error || outlets.error} />
             {filterTabs.map((tab) => (
               <button
                 key={tab}
@@ -552,8 +618,8 @@ export default function LandingPage() {
                 onClick={() => setActiveTab(tab)}
                 className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   activeTab === tab
-                    ? 'bg-tallero-navy text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? "bg-tallero-navy text-white shadow-xs"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {tab}
@@ -563,6 +629,13 @@ export default function LandingPage() {
         </div>
 
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+          {!catalog.loading &&
+            !catalog.error &&
+            visiblePackages.length === 0 && (
+              <p className="md:col-span-3 text-center text-slate-500 py-8">
+                Belum ada layanan yang tersedia untuk pilihan ini.
+              </p>
+            )}
           {visiblePackages.map((pkg) => {
             const isSaved = savedIds.includes(pkg.id);
             return (
@@ -573,7 +646,10 @@ export default function LandingPage() {
                 <div>
                   {/* Image Box + Wishlist Icon */}
                   <div className="relative h-44 bg-slate-100 overflow-hidden">
-                    <img
+                    <Image
+                      unoptimized
+                      width={1200}
+                      height={800}
                       src={pkg.image}
                       alt={pkg.title}
                       className="w-full h-full object-cover"
@@ -592,8 +668,8 @@ export default function LandingPage() {
                       <i
                         className={`${
                           isSaved
-                            ? 'fa-solid fa-heart text-tallero-amber'
-                            : 'fa-regular fa-heart text-slate-400 hover:text-tallero-navy'
+                            ? "fa-solid fa-heart text-tallero-amber"
+                            : "fa-regular fa-heart text-slate-400 hover:text-tallero-navy"
                         }`}
                       ></i>
                     </button>
@@ -601,10 +677,14 @@ export default function LandingPage() {
 
                   {/* Card Info */}
                   <div className="p-4">
-                    <h3 className="font-semibold text-sm text-tallero-navy">{pkg.title}</h3>
+                    <h3 className="font-semibold text-sm text-tallero-navy">
+                      {pkg.title}
+                    </h3>
 
                     <div className="mt-1.5 flex items-baseline gap-2">
-                      <span className="text-sm font-bold text-tallero-teal">{pkg.price}</span>
+                      <span className="text-sm font-bold text-tallero-teal">
+                        {pkg.price}
+                      </span>
                       <span className="text-[11px] font-normal text-slate-400">
                         • {pkg.duration}
                       </span>
@@ -651,7 +731,10 @@ export default function LandingPage() {
       </section>
 
       {/* 9. BEST CUSTOMER EXPERIENCE — TOP-DOWN CAR + 6 CONNECTOR CALLOUTS (Persis image_56cb3f.png) */}
-      <section id="keunggulan" className="py-16 px-6 bg-[#f5f9fc] border-y border-slate-200/70">
+      <section
+        id="keunggulan"
+        className="py-16 px-6 bg-[#f5f9fc] border-y border-slate-200/70"
+      >
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
             <span className="text-[11px] font-semibold text-tallero-teal uppercase tracking-wider">
@@ -672,8 +755,12 @@ export default function LandingPage() {
                   <div className="inline-flex w-9 h-9 rounded-lg bg-white border border-slate-200 text-tallero-teal items-center justify-center shadow-2xs mb-1.5">
                     <i className="fa-solid fa-tags text-xs"></i>
                   </div>
-                  <h3 className="text-xs font-semibold text-tallero-navy">Tarif Servis Kompetitif</h3>
-                  <p className="text-[11px] font-normal text-slate-500">Estimasi jelas sebelum pengerjaan</p>
+                  <h3 className="text-xs font-semibold text-tallero-navy">
+                    Tarif Servis Kompetitif
+                  </h3>
+                  <p className="text-[11px] font-normal text-slate-500">
+                    Estimasi jelas sebelum pengerjaan
+                  </p>
                 </div>
                 <div className="hidden lg:flex items-center">
                   <span className="w-10 h-[1px] bg-tallero-teal/40"></span>
@@ -686,8 +773,12 @@ export default function LandingPage() {
                   <div className="inline-flex w-9 h-9 rounded-lg bg-white border border-slate-200 text-tallero-amber items-center justify-center shadow-2xs mb-1.5">
                     <i className="fa-regular fa-clock text-xs"></i>
                   </div>
-                  <h3 className="text-xs font-semibold text-tallero-navy">Jadwal Pit Tanpa Antre</h3>
-                  <p className="text-[11px] font-normal text-slate-500">Slot langsung terkunci saat booking</p>
+                  <h3 className="text-xs font-semibold text-tallero-navy">
+                    Jadwal Pit Tanpa Antre
+                  </h3>
+                  <p className="text-[11px] font-normal text-slate-500">
+                    Slot langsung terkunci saat booking
+                  </p>
                 </div>
                 <div className="hidden lg:flex items-center">
                   <span className="w-10 h-[1px] bg-tallero-teal/40"></span>
@@ -700,8 +791,12 @@ export default function LandingPage() {
                   <div className="inline-flex w-9 h-9 rounded-lg bg-white border border-slate-200 text-tallero-teal items-center justify-center shadow-2xs mb-1.5">
                     <i className="fa-solid fa-credit-card text-xs"></i>
                   </div>
-                  <h3 className="text-xs font-semibold text-tallero-navy">Pembayaran Fleksibel</h3>
-                  <p className="text-[11px] font-normal text-slate-500">Mendukung QRIS, Debit &amp; Transfer</p>
+                  <h3 className="text-xs font-semibold text-tallero-navy">
+                    Pembayaran Fleksibel
+                  </h3>
+                  <p className="text-[11px] font-normal text-slate-500">
+                    Mendukung QRIS, Debit &amp; Transfer
+                  </p>
                 </div>
                 <div className="hidden lg:flex items-center">
                   <span className="w-10 h-[1px] bg-tallero-teal/40"></span>
@@ -721,18 +816,65 @@ export default function LandingPage() {
                   aria-label="Ilustrasi Inspeksi Kendaraan Tampak Atas"
                 >
                   {/* Tire Tracks */}
-                  <rect x="44" y="340" width="18" height="72" rx="4" fill="#A8E8F9" fillOpacity="0.45" />
-                  <rect x="158" y="340" width="18" height="72" rx="4" fill="#A8E8F9" fillOpacity="0.45" />
+                  <rect
+                    x="44"
+                    y="340"
+                    width="18"
+                    height="72"
+                    rx="4"
+                    fill="#A8E8F9"
+                    fillOpacity="0.45"
+                  />
+                  <rect
+                    x="158"
+                    y="340"
+                    width="18"
+                    height="72"
+                    rx="4"
+                    fill="#A8E8F9"
+                    fillOpacity="0.45"
+                  />
 
                   {/* Wheels */}
-                  <rect x="26" y="72" width="14" height="54" rx="6" fill="#013C58" />
-                  <rect x="180" y="72" width="14" height="54" rx="6" fill="#013C58" />
-                  <rect x="26" y="275" width="14" height="54" rx="6" fill="#013C58" />
-                  <rect x="180" y="275" width="14" height="54" rx="6" fill="#013C58" />
+                  <rect
+                    x="26"
+                    y="72"
+                    width="14"
+                    height="54"
+                    rx="6"
+                    fill="#013C58"
+                  />
+                  <rect
+                    x="180"
+                    y="72"
+                    width="14"
+                    height="54"
+                    rx="6"
+                    fill="#013C58"
+                  />
+                  <rect
+                    x="26"
+                    y="275"
+                    width="14"
+                    height="54"
+                    rx="6"
+                    fill="#013C58"
+                  />
+                  <rect
+                    x="180"
+                    y="275"
+                    width="14"
+                    height="54"
+                    rx="6"
+                    fill="#013C58"
+                  />
 
                   {/* Side Mirrors */}
                   <path d="M36 128 L16 135 L18 147 L38 144 Z" fill="#00537A" />
-                  <path d="M184 128 L204 135 L202 147 L182 144 Z" fill="#00537A" />
+                  <path
+                    d="M184 128 L204 135 L202 147 L182 144 Z"
+                    fill="#00537A"
+                  />
 
                   {/* Main Car Chassis */}
                   <rect
@@ -747,35 +889,126 @@ export default function LandingPage() {
                   />
 
                   {/* Hood Lines */}
-                  <path d="M58 46 Q110 34 162 46 L154 112 Q110 104 66 112 Z" fill="#F1F7FA" stroke="#00537A" strokeWidth="1.5" />
-                  <line x1="82" y1="45" x2="76" y2="108" stroke="#A8E8F9" strokeWidth="2" />
-                  <line x1="138" y1="45" x2="144" y2="108" stroke="#A8E8F9" strokeWidth="2" />
+                  <path
+                    d="M58 46 Q110 34 162 46 L154 112 Q110 104 66 112 Z"
+                    fill="#F1F7FA"
+                    stroke="#00537A"
+                    strokeWidth="1.5"
+                  />
+                  <line
+                    x1="82"
+                    y1="45"
+                    x2="76"
+                    y2="108"
+                    stroke="#A8E8F9"
+                    strokeWidth="2"
+                  />
+                  <line
+                    x1="138"
+                    y1="45"
+                    x2="144"
+                    y2="108"
+                    stroke="#A8E8F9"
+                    strokeWidth="2"
+                  />
 
                   {/* Front Windshield */}
-                  <path d="M54 116 Q110 104 166 116 L158 164 Q110 156 62 164 Z" fill="#013C58" />
-                  <path d="M64 122 Q110 112 156 122 L151 154 Q110 148 69 154 Z" fill="#00537A" />
+                  <path
+                    d="M54 116 Q110 104 166 116 L158 164 Q110 156 62 164 Z"
+                    fill="#013C58"
+                  />
+                  <path
+                    d="M64 122 Q110 112 156 122 L151 154 Q110 148 69 154 Z"
+                    fill="#00537A"
+                  />
 
                   {/* Cabin Interior / Roof Cutaway */}
-                  <rect x="58" y="168" width="104" height="128" rx="16" fill="#EAF4F9" stroke="#00537A" strokeWidth="1.5" />
+                  <rect
+                    x="58"
+                    y="168"
+                    width="104"
+                    height="128"
+                    rx="16"
+                    fill="#EAF4F9"
+                    stroke="#00537A"
+                    strokeWidth="1.5"
+                  />
 
                   {/* Front Seats */}
-                  <rect x="66" y="178" width="36" height="44" rx="8" fill="#FFFFFF" stroke="#013C58" strokeWidth="1.5" />
-                  <rect x="118" y="178" width="36" height="44" rx="8" fill="#FFFFFF" stroke="#013C58" strokeWidth="1.5" />
+                  <rect
+                    x="66"
+                    y="178"
+                    width="36"
+                    height="44"
+                    rx="8"
+                    fill="#FFFFFF"
+                    stroke="#013C58"
+                    strokeWidth="1.5"
+                  />
+                  <rect
+                    x="118"
+                    y="178"
+                    width="36"
+                    height="44"
+                    rx="8"
+                    fill="#FFFFFF"
+                    stroke="#013C58"
+                    strokeWidth="1.5"
+                  />
 
                   {/* Rear Seats */}
-                  <rect x="66" y="236" width="88" height="48" rx="10" fill="#FFFFFF" stroke="#013C58" strokeWidth="1.5" />
-                  <line x1="110" y1="236" x2="110" y2="284" stroke="#CBD5E1" strokeWidth="1.5" />
+                  <rect
+                    x="66"
+                    y="236"
+                    width="88"
+                    height="48"
+                    rx="10"
+                    fill="#FFFFFF"
+                    stroke="#013C58"
+                    strokeWidth="1.5"
+                  />
+                  <line
+                    x1="110"
+                    y1="236"
+                    x2="110"
+                    y2="284"
+                    stroke="#CBD5E1"
+                    strokeWidth="1.5"
+                  />
 
                   {/* Rear Windshield */}
-                  <path d="M62 302 Q110 310 158 302 L164 340 Q110 350 56 340 Z" fill="#013C58" />
+                  <path
+                    d="M62 302 Q110 310 158 302 L164 340 Q110 350 56 340 Z"
+                    fill="#013C58"
+                  />
 
                   {/* Headlights (Amber Accent) */}
-                  <path d="M46 38 Q58 28 74 32 L68 44 L46 46 Z" fill="#F5A201" />
-                  <path d="M174 38 Q162 28 146 32 L152 44 L174 46 Z" fill="#F5A201" />
+                  <path
+                    d="M46 38 Q58 28 74 32 L68 44 L46 46 Z"
+                    fill="#F5A201"
+                  />
+                  <path
+                    d="M174 38 Q162 28 146 32 L152 44 L174 46 Z"
+                    fill="#F5A201"
+                  />
 
                   {/* Taillights */}
-                  <rect x="48" y="362" width="28" height="7" rx="3.5" fill="#F5A201" />
-                  <rect x="144" y="362" width="28" height="7" rx="3.5" fill="#F5A201" />
+                  <rect
+                    x="48"
+                    y="362"
+                    width="28"
+                    height="7"
+                    rx="3.5"
+                    fill="#F5A201"
+                  />
+                  <rect
+                    x="144"
+                    y="362"
+                    width="28"
+                    height="7"
+                    rx="3.5"
+                    fill="#F5A201"
+                  />
                 </svg>
               </div>
             </div>
@@ -791,8 +1024,12 @@ export default function LandingPage() {
                   <div className="inline-flex w-9 h-9 rounded-lg bg-white border border-slate-200 text-tallero-teal items-center justify-center shadow-2xs mb-1.5">
                     <i className="fa-solid fa-shield-halved text-xs"></i>
                   </div>
-                  <h3 className="text-xs font-semibold text-tallero-navy">Garansi Pengerjaan 14 Hari</h3>
-                  <p className="text-[11px] font-normal text-slate-500">Gratis pengecekan ulang jika ada kendala</p>
+                  <h3 className="text-xs font-semibold text-tallero-navy">
+                    Garansi Pengerjaan 14 Hari
+                  </h3>
+                  <p className="text-[11px] font-normal text-slate-500">
+                    Gratis pengecekan ulang jika ada kendala
+                  </p>
                 </div>
               </div>
 
@@ -805,8 +1042,12 @@ export default function LandingPage() {
                   <div className="inline-flex w-9 h-9 rounded-lg bg-white border border-slate-200 text-tallero-amber items-center justify-center shadow-2xs mb-1.5">
                     <i className="fa-solid fa-truck-pickup text-xs"></i>
                   </div>
-                  <h3 className="text-xs font-semibold text-tallero-navy">Bantuan Darurat &amp; Derek</h3>
-                  <p className="text-[11px] font-normal text-slate-500">Siaga panggilan area Jabodetabek</p>
+                  <h3 className="text-xs font-semibold text-tallero-navy">
+                    Bantuan Darurat &amp; Derek
+                  </h3>
+                  <p className="text-[11px] font-normal text-slate-500">
+                    Siaga panggilan area Jabodetabek
+                  </p>
                 </div>
               </div>
 
@@ -819,8 +1060,12 @@ export default function LandingPage() {
                   <div className="inline-flex w-9 h-9 rounded-lg bg-white border border-slate-200 text-tallero-teal items-center justify-center shadow-2xs mb-1.5">
                     <i className="fa-solid fa-user-gear text-xs"></i>
                   </div>
-                  <h3 className="text-xs font-semibold text-tallero-navy">Mekanik Spesialis</h3>
-                  <p className="text-[11px] font-normal text-slate-500">Ditangani teknisi berpengalaman</p>
+                  <h3 className="text-xs font-semibold text-tallero-navy">
+                    Mekanik Spesialis
+                  </h3>
+                  <p className="text-[11px] font-normal text-slate-500">
+                    Ditangani teknisi berpengalaman
+                  </p>
                 </div>
               </div>
             </div>
@@ -829,17 +1074,19 @@ export default function LandingPage() {
           {/* 5 Bottom Feature Pills */}
           <div className="mt-10 grid grid-cols-2 sm:grid-cols-5 gap-3 max-w-4xl mx-auto">
             {[
-              { icon: 'fa-gears', label: 'Mesin' },
-              { icon: 'fa-car-battery', label: 'Kelistrikan' },
-              { icon: 'fa-snowflake', label: 'Sistem AC' },
-              { icon: 'fa-compact-disc', label: 'Rem & Roda' },
-              { icon: 'fa-oil-can', label: 'Pelumas' },
+              { icon: "fa-gears", label: "Mesin" },
+              { icon: "fa-car-battery", label: "Kelistrikan" },
+              { icon: "fa-snowflake", label: "Sistem AC" },
+              { icon: "fa-compact-disc", label: "Rem & Roda" },
+              { icon: "fa-oil-can", label: "Pelumas" },
             ].map((spec) => (
               <div
                 key={spec.label}
                 className="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-center gap-2 text-xs font-medium text-tallero-navy"
               >
-                <i className={`fa-solid ${spec.icon} text-tallero-teal text-xs`}></i>
+                <i
+                  className={`fa-solid ${spec.icon} text-tallero-teal text-xs`}
+                ></i>
                 <span>{spec.label}</span>
                 <i className="fa-solid fa-check text-tallero-amber text-[10px]"></i>
               </div>
@@ -885,8 +1132,12 @@ export default function LandingPage() {
                     {item.name.charAt(0)}
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-tallero-navy">{item.name}</p>
-                    <p className="text-[10px] font-normal text-tallero-teal">{item.car}</p>
+                    <p className="text-xs font-semibold text-tallero-navy">
+                      {item.name}
+                    </p>
+                    <p className="text-[10px] font-normal text-tallero-teal">
+                      {item.car}
+                    </p>
                   </div>
                 </div>
                 <i className="fa-solid fa-quote-right text-tallero-sky text-lg"></i>
@@ -931,7 +1182,10 @@ export default function LandingPage() {
 
           <div className="lg:col-span-5">
             <div className="rounded-xl overflow-hidden border border-white/15 shadow-md">
-              <img
+              <Image
+                unoptimized
+                width={1200}
+                height={800}
                 src="https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=900&q=85"
                 alt="Kendaraan SUV Tallero"
                 className="w-full h-44 object-cover"
@@ -961,7 +1215,10 @@ export default function LandingPage() {
             >
               <div>
                 <div className="relative h-40 bg-slate-100">
-                  <img
+                  <Image
+                    unoptimized
+                    width={1200}
+                    height={800}
                     src={art.image}
                     alt={art.title}
                     className="w-full h-full object-cover"
@@ -993,7 +1250,10 @@ export default function LandingPage() {
       </section>
 
       {/* 13. FOOTER (Persis Struktur Satos dengan Palet Tallero) */}
-      <footer id="kontak" className="bg-[#011c29] text-slate-300 pt-14 pb-6 px-6">
+      <footer
+        id="kontak"
+        className="bg-[#011c29] text-slate-300 pt-14 pb-6 px-6"
+      >
         <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/10">
           {/* Kolom 1: Brand */}
           <div className="space-y-3">
@@ -1006,7 +1266,8 @@ export default function LandingPage() {
               </span>
             </div>
             <p className="text-xs font-normal text-slate-400 leading-relaxed">
-              Sistem manajemen dan reservasi servis bengkel terpadu untuk menjaga performa kendaraan Anda tetap prima setiap hari.
+              Sistem manajemen dan reservasi servis bengkel terpadu untuk
+              menjaga performa kendaraan Anda tetap prima setiap hari.
             </p>
             <div className="flex gap-2.5 pt-1">
               <a
@@ -1039,11 +1300,46 @@ export default function LandingPage() {
               Menu Utama
             </h4>
             <ul className="space-y-1.5 text-xs font-normal text-slate-400">
-              <li><Link href="#beranda" className="hover:text-tallero-sky transition-colors">Beranda</Link></li>
-              <li><Link href="#tentang" className="hover:text-tallero-sky transition-colors">Tentang Kami</Link></li>
-              <li><Link href="#layanan" className="hover:text-tallero-sky transition-colors">Paket Servis</Link></li>
-              <li><Link href="#keunggulan" className="hover:text-tallero-sky transition-colors">Keunggulan</Link></li>
-              <li><Link href="#artikel" className="hover:text-tallero-sky transition-colors">Artikel Otomotif</Link></li>
+              <li>
+                <Link
+                  href="#beranda"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Beranda
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#tentang"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Tentang Kami
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#layanan"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Paket Servis
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#keunggulan"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Keunggulan
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#artikel"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Artikel Otomotif
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -1053,10 +1349,38 @@ export default function LandingPage() {
               Akses Sistem
             </h4>
             <ul className="space-y-1.5 text-xs font-normal text-slate-400">
-              <li><Link href="/register" className="hover:text-tallero-sky transition-colors">Buat Jadwal Booking</Link></li>
-              <li><Link href="/login" className="hover:text-tallero-sky transition-colors">Masuk Akun Pelanggan</Link></li>
-              <li><Link href="/admin/dashboard" className="hover:text-tallero-amber transition-colors">Portal Admin Bengkel</Link></li>
-              <li><Link href="#kontak" className="hover:text-tallero-sky transition-colors">Garansi &amp; Ketentuan</Link></li>
+              <li>
+                <Link
+                  href="/register"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Buat Jadwal Booking
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/login"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Masuk Akun Pelanggan
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/admin/dashboard"
+                  className="hover:text-tallero-amber transition-colors"
+                >
+                  Portal Admin Bengkel
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#kontak"
+                  className="hover:text-tallero-sky transition-colors"
+                >
+                  Garansi &amp; Ketentuan
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -1067,14 +1391,17 @@ export default function LandingPage() {
             </h4>
             <div className="grid grid-cols-3 gap-1.5">
               {[
-                'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=200&q=75',
-                'https://images.unsplash.com/photo-1635773054018-22c38833e134?auto=format&fit=crop&w=200&q=75',
-                'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=200&q=75',
-                'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=200&q=75',
-                'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=200&q=75',
-                'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=200&q=75',
+                "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=200&q=75",
+                "https://images.unsplash.com/photo-1635773054018-22c38833e134?auto=format&fit=crop&w=200&q=75",
+                "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=200&q=75",
+                "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=200&q=75",
+                "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=200&q=75",
+                "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=200&q=75",
               ].map((src, i) => (
-                <img
+                <Image
+                  unoptimized
+                  width={1200}
+                  height={800}
                   key={i}
                   src={src}
                   alt="Galeri Bengkel Tallero"
@@ -1088,25 +1415,33 @@ export default function LandingPage() {
         {/* 4 Info Columns Bottom */}
         <div className="max-w-5xl mx-auto py-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5 text-xs border-b border-white/10">
           <div>
-            <span className="block font-semibold text-white mb-1">Lokasi Pusat</span>
+            <span className="block font-semibold text-white mb-1">
+              Lokasi Pusat
+            </span>
             <p className="text-[11px] font-normal text-slate-400">
               Jl. Margonda Raya No. 120, Beji, Kota Depok
             </p>
           </div>
           <div>
-            <span className="block font-semibold text-white mb-1">Email Layanan</span>
+            <span className="block font-semibold text-white mb-1">
+              Email Layanan
+            </span>
             <p className="text-[11px] font-normal text-slate-400">
               layanan@tallero.id
             </p>
           </div>
           <div>
-            <span className="block font-semibold text-white mb-1">Telepon &amp; WhatsApp</span>
+            <span className="block font-semibold text-white mb-1">
+              Telepon &amp; WhatsApp
+            </span>
             <p className="text-[11px] font-semibold text-tallero-amber">
               021-77889900 / 0812-3456-7890
             </p>
           </div>
           <div>
-            <span className="block font-semibold text-white mb-1">Jam Operasional</span>
+            <span className="block font-semibold text-white mb-1">
+              Jam Operasional
+            </span>
             <p className="text-[11px] font-normal text-slate-400">
               Senin – Minggu: 08.00 – 17.00 WIB
             </p>

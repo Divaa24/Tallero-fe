@@ -1,29 +1,42 @@
-interface AdminTopbarProps {
+"use client";
+import { useEffect } from "react";
+import Link from "next/link";
+import { useApi } from "@/hooks/use-api";
+export default function AdminTopbar({
+  onToggleSidebar,
+}: {
   onToggleSidebar: () => void;
-}
-
-export default function AdminTopbar({ onToggleSidebar }: AdminTopbarProps) {
+}) {
+  const status = useApi<{ status: string }>("/ready");
+  const reload = status.reload;
+  useEffect(() => {
+    const timer = setInterval(reload, 30000);
+    return () => clearInterval(timer);
+  }, [reload]);
   return (
-    <header className="bg-white border-b border-gray-200 px-6 lg:px-8 py-4 flex justify-between items-center shadow-2xs sticky top-0 z-10">
-      <div className="flex items-center gap-3.5">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+      <div className="flex items-center gap-4">
         <button
           type="button"
+          aria-label="Buka atau tutup sidebar"
+          className="rounded-xl border border-slate-200 p-2 text-tallero-navy"
           onClick={onToggleSidebar}
-          aria-label="Buka atau Tutup Sidebar"
-          className="w-9 h-9 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 text-[#013C58] flex items-center justify-center transition-colors cursor-pointer"
         >
-          <i className="fa-solid fa-bars-staggered text-sm"></i>
+          <i className="fa-solid fa-bars" />
         </button>
-        <h2 className="text-base lg:text-lg font-bold text-[#013C58]">
+        <h2 className="font-bold text-tallero-navy">
           Sistem Manajemen Bengkel
         </h2>
       </div>
-
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 bg-green-50 px-3 py-1.5 rounded-full border border-green-200">
-          <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
-          <span className="text-xs font-bold text-green-700">API Terhubung</span>
-        </div>
+      <div className="flex flex-wrap gap-4 text-xs">
+        <Link href="/change-password">Ganti password</Link>
+        <span className={status.error ? "text-red-700" : "text-emerald-700"}>
+          {status.loading
+            ? "Memeriksa koneksi…"
+            : status.error
+              ? "Server belum siap"
+              : "API terhubung"}
+        </span>
       </div>
     </header>
   );

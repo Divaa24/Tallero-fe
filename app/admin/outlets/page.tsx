@@ -1,144 +1,343 @@
-'use client';
-
-import { useState } from 'react';
-
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { api, errorMessage } from "@/lib/api";
+import { useApi } from "@/hooks/use-api";
+import type { Outlet } from "@/lib/types";
+import {
+  Panel,
+  Field,
+  Empty,
+  ErrorNotice,
+  inputClass,
+  buttonClass,
+} from "@/components/workshop/ui";
 export default function OutletsPage() {
-  const [outlets, setOutlets] = useState([
-    {
-      id: 'OUT-01',
-      name: 'Cabang Utama Depok',
-      address: 'Jl. Margonda Raya No. 120, Beji, Kota Depok',
-      phone: '021-77889900',
-      manager: 'Budi Santoso',
-      pits: 5,
-      hours: '08:00 - 17:00 WIB',
-      status: 'Aktif',
-    },
-    {
-      id: 'OUT-02',
-      name: 'Cabang Bogor City',
-      address: 'Jl. Pajajaran No. 45, Bogor Timur, Kota Bogor',
-      phone: '0251-8334455',
-      manager: 'Hendra Setiawan',
-      pits: 4,
-      hours: '08:00 - 17:00 WIB',
-      status: 'Aktif',
-    },
-    {
-      id: 'OUT-03',
-      name: 'Cabang Jakarta Selatan',
-      address: 'Jl. Fatmawati No. 88, Cilandak, Jakarta Selatan',
-      phone: '021-7556677',
-      manager: 'Rian Hidayat',
-      pits: 6,
-      hours: '08:00 - 18:00 WIB',
-      status: 'Aktif',
-    },
-  ]);
-
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const filteredOutlets = outlets.filter(
-    (item) =>
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.address.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
+  const outlets = useApi<Outlet[]>("/admin/outlets?limit=100");
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const blank = {
+    name: "",
+    address: "",
+    phone: "",
+    managerName: "",
+    latitude: 0,
+    longitude: 0,
+    openTime: "08:00",
+    closeTime: "17:00",
+    openDays: [1, 2, 3, 4, 5, 6],
+    slotMinutes: 60,
+    slotCapacity: 2,
+    timezone: "Asia/Jakarta",
+    isActive: true,
+  };
+  const [form, setForm] = useState(blank);
+  const [closureDate, setClosureDate] = useState("");
+  const [reason, setReason] = useState("");
+  const current = outlets.data?.find((o) => o.id === editing);
+  const detail = useApi<
+    Outlet & { closures: { id: number; date: string; reason: string }[] }
+  >(editing && current?.isActive ? `/outlets/${editing}` : null);
+  async function action(path: string, method: string, data?: unknown) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.request({ url: path, method, data });
+      outlets.reload();
+      detail.reload();
+      return true;
+    } catch (e) {
+      setError(errorMessage(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="space-y-6">
-      {/* Header Halaman */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <h1 className="text-xl font-bold text-[#013C58]">Data Outlet Bengkel</h1>
-          <p className="text-xs text-slate-500">
-            Kelola informasi lokasi cabang, kapasitas pit, dan jam operasional bengkel.
-          </p>
-        </div>
-        <button className="px-4 py-2 rounded-xl bg-[#013C58] hover:bg-[#00537A] text-white font-bold text-xs transition-all flex items-center gap-2 shadow-sm">
-          <i className="fa-solid fa-plus text-[#F5A201]"></i>
-          Tambah Outlet Baru
-        </button>
-      </div>
-
-      {/* Bar Pencarian */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
-        <div className="relative w-full md:w-80">
-          <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input
-            type="text"
-            placeholder="Cari cabang atau alamat..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#00537A]/20 transition-all"
-          />
-        </div>
-        <span className="text-xs font-semibold text-slate-500">
-          Total Outlet: <strong className="text-[#00537A]">{outlets.length} cabang</strong>
-        </span>
-      </div>
-
-      {/* Grid Cards Outlet */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {filteredOutlets.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
-          >
-            <div className="space-y-3">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-[10px] font-extrabold text-[#00537A] bg-[#00537A]/10 px-2 py-0.5 rounded font-mono">
-                    {item.id}
-                  </span>
-                  <h3 className="font-bold text-[#013C58] text-base mt-1">{item.name}</h3>
-                </div>
-                <span
-                  className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
-                    item.status === 'Aktif'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {item.status}
-                </span>
-              </div>
-
-              <p className="text-xs text-slate-500 leading-relaxed">
-                <i className="fa-solid fa-location-dot text-[#F5A201] mr-1"></i>
-                {item.address}
-              </p>
-
-              <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Kepala Cabang:</span>
-                  <span className="font-semibold text-slate-700">{item.manager}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Telepon:</span>
-                  <span className="font-mono font-medium">{item.phone}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Kapasitas Pit:</span>
-                  <span className="font-bold text-[#00537A]">{item.pits} Pit Pengerjaan</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Jam Operasional:</span>
-                  <span className="font-medium">{item.hours}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-              <button className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors">
-                Edit Outlet
-              </button>
-              <button className="text-[#00537A] font-bold hover:underline">
-                Lihat Jadwal Pit
-              </button>
+      <h1 className="text-2xl font-bold text-tallero-navy">Outlet bengkel</h1>
+      <ErrorNotice message={error || outlets.error} />
+      <Panel title={editing ? "Edit outlet" : "Tambah outlet"}>
+        <form
+          className="grid gap-3 md:grid-cols-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (
+              await action(
+                editing ? `/admin/outlets/${editing}` : "/admin/outlets",
+                editing ? "patch" : "post",
+                {
+                  ...form,
+                  phone: form.phone || null,
+                  managerName: form.managerName || null,
+                },
+              )
+            ) {
+              setForm(blank);
+              setEditing(null);
+            }
+          }}
+        >
+          {(["name", "address", "phone", "managerName"] as const).map(
+            (key, i) => (
+              <Field
+                key={key}
+                label={
+                  [
+                    "Nama outlet",
+                    "Alamat",
+                    "Telepon (opsional)",
+                    "Kepala cabang (opsional)",
+                  ][i]
+                }
+              >
+                <input
+                  className={inputClass}
+                  required={i < 2}
+                  minLength={i === 0 ? 2 : i === 1 ? 5 : i === 2 ? 6 : 2}
+                  maxLength={
+                    key === "address" ? 500 : key === "phone" ? 30 : 100
+                  }
+                  value={form[key]}
+                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                />
+              </Field>
+            ),
+          )}
+          {(
+            ["latitude", "longitude", "slotMinutes", "slotCapacity"] as const
+          ).map((key, i) => (
+            <Field
+              key={key}
+              label={
+                [
+                  "Latitude",
+                  "Longitude",
+                  "Durasi slot (menit)",
+                  "Kapasitas per slot",
+                ][i]
+              }
+            >
+              <input
+                className={inputClass}
+                type="number"
+                required
+                step={i < 2 ? "any" : 1}
+                min={i === 0 ? -90 : i === 1 ? -180 : i === 2 ? 15 : 1}
+                max={i === 0 ? 90 : i === 1 ? 180 : i === 2 ? 480 : 100}
+                value={form[key]}
+                onChange={(e) =>
+                  setForm({ ...form, [key]: Number(e.target.value) })
+                }
+              />
+            </Field>
+          ))}
+          <Field label="Jam buka">
+            <input
+              className={inputClass}
+              type="time"
+              required
+              value={form.openTime}
+              onChange={(e) => setForm({ ...form, openTime: e.target.value })}
+            />
+          </Field>
+          <Field label="Jam tutup">
+            <input
+              className={inputClass}
+              type="time"
+              required
+              value={form.closeTime}
+              onChange={(e) => setForm({ ...form, closeTime: e.target.value })}
+            />
+          </Field>
+          <Field label="Zona waktu">
+            <select
+              className={inputClass}
+              value={form.timezone}
+              onChange={(e) => setForm({ ...form, timezone: e.target.value })}
+            >
+              {["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"].map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </Field>
+          <div className="md:col-span-3">
+            <p className="mb-2 text-sm">Hari buka</p>
+            <div className="flex flex-wrap gap-3">
+              {[
+                "Senin",
+                "Selasa",
+                "Rabu",
+                "Kamis",
+                "Jumat",
+                "Sabtu",
+                "Minggu",
+              ].map((day, i) => (
+                <label key={day} className="flex gap-1 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={form.openDays.includes(i + 1)}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        openDays: e.target.checked
+                          ? [...form.openDays, i + 1]
+                          : form.openDays.filter((d) => d !== i + 1),
+                      })
+                    }
+                  />
+                  {day}
+                </label>
+              ))}
             </div>
           </div>
-        ))}
-      </div>
+          <label className="flex gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.isActive}
+              onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+            />
+            Outlet aktif
+          </label>
+          <div className="flex gap-3">
+            <button
+              className={buttonClass}
+              disabled={busy || !form.openDays.length}
+            >
+              Simpan outlet
+            </button>
+            {editing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(null);
+                  setForm(blank);
+                }}
+              >
+                Batal
+              </button>
+            )}
+          </div>
+        </form>
+      </Panel>
+      {editing && (
+        <Panel title="Jadwal libur outlet">
+          <form
+            className="grid gap-3 md:grid-cols-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await action(`/admin/outlets/${editing}/closures`, "post", {
+                  date: closureDate,
+                  reason,
+                })
+              ) {
+                setClosureDate("");
+                setReason("");
+              }
+            }}
+          >
+            <Field label="Tanggal libur">
+              <input
+                className={inputClass}
+                type="date"
+                required
+                value={closureDate}
+                onChange={(e) => setClosureDate(e.target.value)}
+              />
+            </Field>
+            <Field label="Alasan">
+              <input
+                className={inputClass}
+                required
+                minLength={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </Field>
+            <button disabled={busy} className={`${buttonClass} self-end`}>
+              Tambah hari libur
+            </button>
+          </form>
+          {detail.data?.closures.map((c) => (
+            <p className="text-sm" key={c.id}>
+              {c.date.slice(0, 10)} · {c.reason}
+              <button
+                className="ml-3 text-red-700"
+                disabled={busy}
+                onClick={() =>
+                  action(`/admin/outlets/${editing}/closures/${c.id}`, "delete")
+                }
+              >
+                Hapus jadwal libur
+              </button>
+            </p>
+          ))}
+        </Panel>
+      )}
+      <Panel title="Daftar outlet">
+        {outlets.loading ? (
+          <p>Memuat…</p>
+        ) : outlets.data?.length ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {outlets.data.map((o) => (
+              <div
+                key={o.id}
+                className="space-y-3 rounded-xl border border-slate-200 p-4"
+              >
+                <h3 className="font-bold text-tallero-navy">{o.name}</h3>
+                <p className="text-sm text-slate-500">{o.address}</p>
+                <p className="text-sm">
+                  {o.openTime}–{o.closeTime} · {o.timezone}
+                </p>
+                <p className="text-sm">
+                  Kapasitas {o.slotCapacity} per slot ·{" "}
+                  {o.isActive ? "Aktif" : "Nonaktif"}
+                </p>
+                <div className="flex gap-3 text-sm">
+                  <button
+                    onClick={() => {
+                      setEditing(o.id);
+                      setForm({
+                        name: o.name,
+                        address: o.address,
+                        phone: o.phone || "",
+                        managerName: o.managerName || "",
+                        latitude: o.latitude,
+                        longitude: o.longitude,
+                        openTime: o.openTime,
+                        closeTime: o.closeTime,
+                        openDays: o.openDays,
+                        slotMinutes: o.slotMinutes,
+                        slotCapacity: o.slotCapacity,
+                        timezone: o.timezone,
+                        isActive: o.isActive,
+                      });
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <Link href="/admin/bookings">Lihat booking</Link>
+                  <button
+                    className="text-red-700"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(`Hapus outlet ${o.name}?`))
+                        action(`/admin/outlets/${o.id}`, "delete");
+                    }}
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Empty>Belum ada outlet.</Empty>
+        )}
+      </Panel>
     </div>
   );
 }

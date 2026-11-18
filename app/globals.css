@@ -5,9 +5,16 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-tallero-sky: #a8e8f9;
+  --color-tallero-teal: #00537a;
+  --color-tallero-navy: #013c58;
+  --color-tallero-amber: #f5a201;
+  --color-tallero-orange: #ffba42;
+  --color-tallero-yellow: #ffd35b;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
