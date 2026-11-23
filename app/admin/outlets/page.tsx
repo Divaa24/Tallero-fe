@@ -59,7 +59,7 @@ export default function OutletsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-tallero-navy">Outlet bengkel</h1>
       <ErrorNotice message={error || outlets.error} />
-      <Panel title={editing ? "Edit outlet" : "Tambah outlet"}>
+      <Panel collapsible title={editing ? "Edit outlet" : "Tambah outlet"}>
         <form
           className="grid gap-3 md:grid-cols-3"
           onSubmit={async (e) => {
@@ -223,7 +223,7 @@ export default function OutletsPage() {
         </form>
       </Panel>
       {editing && (
-        <Panel title="Jadwal libur outlet">
+        <Panel collapsible title="Jadwal libur outlet">
           <form
             className="grid gap-3 md:grid-cols-3"
             onSubmit={async (e) => {

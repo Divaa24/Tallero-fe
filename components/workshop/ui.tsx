@@ -24,12 +24,24 @@ export function ErrorNotice({ message }: { message: string }) {
 export function Panel({
   title,
   children,
+  collapsible = false,
 }: {
+  collapsible?: boolean;
   title: string;
   children: React.ReactNode;
 }) {
+  if (collapsible)
+    return (
+      <details
+        className="ws-panel ws-disclosure"
+        open={title.startsWith("Edit") || undefined}
+      >
+        <summary>{title}</summary>
+        {children}
+      </details>
+    );
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="ws-panel space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-lg font-bold text-[#013C58]">{title}</h2>
       {children}
     </section>

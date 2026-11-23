@@ -49,7 +49,10 @@ export default function SparepartsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-tallero-navy">Sparepart & stok</h1>
       <ErrorNotice message={error || parts.error} />
-      <Panel title={editing ? "Edit sparepart" : "Tambah sparepart"}>
+      <Panel
+        collapsible
+        title={editing ? "Edit sparepart" : "Tambah sparepart"}
+      >
         <form
           className="grid gap-3 md:grid-cols-3"
           onSubmit={async (e) => {
@@ -135,7 +138,7 @@ export default function SparepartsPage() {
           )}
         </form>
       </Panel>
-      <Panel title="Penyesuaian stok">
+      <Panel collapsible title="Penyesuaian stok">
         <form
           className="grid gap-3 md:grid-cols-4"
           onSubmit={async (e) => {

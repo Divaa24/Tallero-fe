@@ -23,7 +23,7 @@ export const homeForRole = (role: Role) =>
   role === "ADMIN"
     ? "/admin/dashboard"
     : role === "MECHANIC"
-      ? "/mechanic"
+      ? "/mechanic/queue"
       : "/user/dashboard";
 interface AuthState {
   user: User | null;

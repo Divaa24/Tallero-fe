@@ -1,194 +1,169 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Users,
+  Wallet,
+  TrendingUp,
+  PackageCheck,
+} from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useWorkshopEvents } from "@/hooks/use-workshop-events";
-import { downloadFile, errorMessage } from "@/lib/api";
-import { Outlet, rupiah, localDate } from "@/lib/types";
-import Notifications from "@/components/workshop/Notifications";
-import {
-  Panel,
-  Field,
-  ErrorNotice,
-  inputClass,
-  buttonClass,
-} from "@/components/workshop/ui";
+import { Booking, Outlet, rupiah, localDate } from "@/lib/types";
+import { BookingRows } from "@/components/workspace/BookingList";
+import { ErrorNotice } from "@/components/workshop/ui";
 interface Metrics {
-  revenue: {
-    today: {
-      netRevenue: number;
-      grossRevenue: number;
-      refunds: number;
-      tips: number;
-    };
-    month: { netRevenue: number };
-  };
+  revenue: { today: { netRevenue: number }; month: { netRevenue: number } };
   bookings: { todayTotal: number; activeQueue: number };
   performance: { avgWaitMinutes: number; avgServiceMinutes: number };
   lowStockSpareparts: { id: number; name: string; stock: number }[];
 }
-export default function DashboardPage() {
+export default function Page() {
   const [outlet, setOutlet] = useState("");
-  const [from, setFrom] = useState(localDate());
-  const [to, setTo] = useState(localDate());
-  const [format, setFormat] = useState("xlsx");
-  const [type, setType] = useState("revenue");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const outlets = useApi<Outlet[]>("/admin/outlets?limit=100");
+  const branches = useApi<Outlet[]>("/admin/outlets?limit=100");
   const metrics = useApi<Metrics>(
     `/admin/dashboard${outlet ? `?outletId=${outlet}` : ""}`,
   );
-  useWorkshopEvents(metrics.reload);
-  const data = metrics.data;
+  const today = useApi<Booking[]>(
+    `/bookings?limit=5&date=${localDate()}${outlet ? `&outletId=${outlet}` : ""}`,
+  );
+  useWorkshopEvents(() => {
+    metrics.reload();
+    today.reload();
+  });
+  const d = metrics.data;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-tallero-navy">
-          Ringkasan operasional
-        </h1>
+    <>
+      <div className="ws-page-heading">
+        <div>
+          <p className="ws-eyebrow">TALLERO · OPERASIONAL HARI INI</p>
+          <h1>Ringkasan operasional</h1>
+          <p>
+            Pantau kunjungan, antrean, dan penerimaan bengkel dalam satu
+            pandangan.
+          </p>
+        </div>
         <select
           aria-label="Outlet dashboard"
-          className={`${inputClass} max-w-xs`}
           value={outlet}
           onChange={(e) => setOutlet(e.target.value)}
         >
           <option value="">Semua outlet</option>
-          {outlets.data?.map((o) => (
+          {branches.data?.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
             </option>
           ))}
         </select>
       </div>
-      <ErrorNotice message={metrics.error || error} />
-      <div className="grid gap-4 md:grid-cols-4">
+      <ErrorNotice message={metrics.error || branches.error || today.error} />
+      <div className="ws-metrics ws-four">
         {[
-          ["Booking hari ini", data?.bookings.todayTotal],
-          ["Antrean aktif", data?.bookings.activeQueue],
-          [
-            "Pendapatan bersih hari ini",
-            data ? rupiah(data.revenue.today.netRevenue) : undefined,
-          ],
-          [
-            "Pendapatan bersih bulan ini",
-            data ? rupiah(data.revenue.month.netRevenue) : undefined,
-          ],
-        ].map(([label, value]) => (
-          <Panel key={String(label)} title={String(label)}>
-            <p className="text-2xl font-extrabold text-tallero-teal">
-              {metrics.loading ? "…" : (value ?? "—")}
-            </p>
-          </Panel>
+          {
+            title: "Booking hari ini",
+            value: d?.bookings.todayTotal,
+            icon: CalendarDays,
+          },
+          {
+            title: "Antrean aktif",
+            value: d?.bookings.activeQueue,
+            icon: Users,
+          },
+          {
+            title: "Pendapatan hari ini",
+            value: d ? rupiah(d.revenue.today.netRevenue) : undefined,
+            icon: Wallet,
+          },
+          {
+            title: "Pendapatan bulan ini",
+            value: d ? rupiah(d.revenue.month.netRevenue) : undefined,
+            icon: TrendingUp,
+          },
+        ].map((m) => (
+          <div className="ws-metric" key={m.title}>
+            <m.icon size={20} />
+            <span>{m.title}</span>
+            <strong>{metrics.loading ? "…" : (m.value ?? "—")}</strong>
+          </div>
         ))}
       </div>
-      <Panel title="Kegiatan bengkel">
-        <div className="flex flex-wrap gap-4 text-sm text-tallero-teal">
-          <Link href="/admin/bookings">Kelola booking & pembayaran</Link>
-          <Link href="/admin/services">Kelola layanan</Link>
-          <Link href="/admin/outlets">Kelola outlet</Link>
-          <Link href="/admin/staff">Kelola staf</Link>
-          <Link href="/admin/spareparts">Kelola sparepart</Link>
-        </div>
-        <p className="text-sm text-slate-500">
-          Perkiraan rata-rata waktu tunggu:{" "}
-          {data?.performance.avgWaitMinutes ?? "—"} menit. Rata-rata pengerjaan:{" "}
-          {data?.performance.avgServiceMinutes ?? "—"} menit.
-        </p>
-      </Panel>
-      <Panel title="Ekspor laporan">
-        <form
-          className="grid gap-3 md:grid-cols-5"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (busy) return;
-            setBusy(true);
-            setError("");
-            try {
-              const params = new URLSearchParams({
-                from,
-                to,
-                type,
-                format,
-                ...(outlet ? { outletId: outlet } : {}),
-              });
-              await downloadFile(
-                `/admin/reports/export?${params}`,
-                `laporan.${format}`,
-              );
-            } catch (e) {
-              setError(errorMessage(e));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <Field label="Dari tanggal">
-            <input
-              className={inputClass}
-              type="date"
-              required
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </Field>
-          <Field label="Sampai tanggal">
-            <input
-              className={inputClass}
-              type="date"
-              required
-              min={from}
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </Field>
-          <Field label="Jenis laporan">
-            <select
-              className={inputClass}
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
-              {[
-                ["revenue", "Pendapatan"],
-                ["bookings", "Booking"],
-                ["mechanics", "Mekanik"],
-                ["services", "Layanan"],
-                ["stock", "Stok"],
-              ].map(([v, l]) => (
-                <option value={v} key={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Format">
-            <select
-              className={inputClass}
-              value={format}
-              onChange={(e) => setFormat(e.target.value)}
-            >
-              {["xlsx", "csv", "pdf"].map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </select>
-          </Field>
-          <button className={`${buttonClass} self-end`} disabled={busy}>
-            {busy ? "Menyiapkan…" : "Unduh laporan"}
-          </button>
-        </form>
-      </Panel>
-      <Panel title="Stok menipis">
-        {data?.lowStockSpareparts.length ? (
-          data.lowStockSpareparts.map((p) => (
-            <p className="text-sm" key={p.id}>
-              {p.name} · sisa {p.stock}
-            </p>
-          ))
-        ) : (
-          <p className="text-sm text-slate-500">Tidak ada peringatan stok.</p>
-        )}
-      </Panel>
-      <Notifications />
-    </div>
+      <div className="ws-overview-grid">
+        <section className="ws-panel">
+          <div className="ws-panel-heading">
+            <div>
+              <h2>Jadwal hari ini</h2>
+              <p>Kunjungan yang masuk pada tanggal {localDate()}.</p>
+            </div>
+            <Link href="/admin/bookings">
+              Lihat semua <ArrowUpRight size={15} />
+            </Link>
+          </div>
+          {today.loading ? (
+            <p className="ws-loading">Memuat jadwal…</p>
+          ) : today.data?.length ? (
+            <BookingRows root="/admin" items={today.data} />
+          ) : (
+            <div className="ws-empty">
+              <CalendarDays size={29} />
+              <h2>Belum ada jadwal hari ini</h2>
+              <p>Booking pelanggan akan tampil setelah jadwal dibuat.</p>
+            </div>
+          )}
+        </section>
+        <section className="ws-panel">
+          <div className="ws-panel-heading">
+            <div>
+              <h2>Perlu perhatian</h2>
+              <p>Ketersediaan suku cadang.</p>
+            </div>
+            <PackageCheck size={20} />
+          </div>
+          {d?.lowStockSpareparts.length ? (
+            d.lowStockSpareparts.map((p) => (
+              <div className="ws-stock-row" key={p.id}>
+                <span>
+                  {p.name}
+                  <small>Stok tersisa</small>
+                </span>
+                <strong>{p.stock}</strong>
+              </div>
+            ))
+          ) : (
+            <p className="ws-muted">Tidak ada peringatan stok saat ini.</p>
+          )}
+          <Link className="ws-detail-link" href="/admin/spareparts">
+            Kelola stok <ArrowUpRight size={15} />
+          </Link>
+        </section>
+      </div>
+      <div className="ws-quick-links">
+        {[
+          {
+            href: "bookings",
+            title: "Kelola pengerjaan",
+            text: "Check-in, antrean, dan serah terima.",
+          },
+          {
+            href: "services",
+            title: "Siapkan layanan",
+            text: "Kategori, harga, dan estimasi servis.",
+          },
+          {
+            href: "reports",
+            title: "Tinjau laporan",
+            text: "Penerimaan dan hasil operasional.",
+          },
+        ].map((l) => (
+          <Link key={l.href} href={`/admin/${l.href}`}>
+            <h2>
+              {l.title} <ArrowUpRight size={17} />
+            </h2>
+            <p>{l.text}</p>
+          </Link>
+        ))}
+      </div>
+    </>
   );
 }

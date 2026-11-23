@@ -1,7 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import QRCode from "qrcode";
 import { api, API_BASE_URL, downloadFile, errorMessage } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useApi } from "@/hooks/use-api";
@@ -36,11 +34,6 @@ export default function BookingDetails({
   const payments = useApi<Payment[]>(
     user?.role === "MECHANIC" ? null : `/bookings/${id}/payments`,
   );
-  const qr = useApi<{ qrPayload: string }>(
-    user?.role === "CUSTOMER" && b?.status === "PENDING"
-      ? `/bookings/${id}/qr`
-      : null,
-  );
   const mechanics = useApi<User[]>(
     user?.role === "ADMIN" && b
       ? `/admin/users?role=MECHANIC&isActive=true&outletId=${b.outletId}&limit=100`
@@ -54,29 +47,22 @@ export default function BookingDetails({
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [qrImage, setQrImage] = useState("");
   const [note, setNote] = useState("");
   const [mechanicId, setMechanicId] = useState("");
-  const [payload, setPayload] = useState("");
   const [odometer, setOdometer] = useState("");
   const [itemType, setItemType] = useState<"SERVICE" | "SPAREPART">("SERVICE");
   const [itemId, setItemId] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [decisions, setDecisions] = useState<
     Record<number, "APPROVE" | "REJECT">
   >({});
-  useEffect(() => {
-    let alive = true;
-    if (qr.data?.qrPayload)
-      QRCode.toDataURL(qr.data.qrPayload, { width: 220 }).then((url) => {
-        if (alive) setQrImage(url);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [qr.data]);
   const refresh = () => {
     resource.reload();
     photos.reload();
@@ -134,6 +120,31 @@ export default function BookingDetails({
   return (
     <Panel title={`${b.code} · ${statusLabels[b.status]}`}>
       <ErrorNotice message={error || resource.error} />
+      <div className="ws-service-guide">
+        <strong>
+          {b.paymentStatus === "PAID" && b.status === "READY_FOR_PICKUP"
+            ? "Pembayaran diterima. Kendaraan dapat diserahterimakan oleh kasir."
+            : {
+                PENDING:
+                  "Booking terjadwal. Sebutkan kode booking saat tiba di outlet untuk check-in.",
+                CHECKED_IN:
+                  "Kendaraan sudah check-in. Menunggu penugasan dan mulai pengerjaan.",
+                IN_PROGRESS:
+                  "Servis sedang dikerjakan. Bengkel akan memberi kabar bila ada temuan tambahan.",
+                WAITING_APPROVAL:
+                  "Ada pekerjaan tambahan yang memerlukan keputusan. Periksa rincian item di bawah.",
+                READY_FOR_PICKUP:
+                  "Kendaraan siap diambil. Selesaikan tagihan sebelum serah terima.",
+                COMPLETED:
+                  "Servis selesai. Invoice dan catatan pekerjaan dapat Anda lihat kembali.",
+                CANCELLED:
+                  "Booking telah dibatalkan. Buat jadwal baru bila ingin berkunjung kembali.",
+                NO_SHOW:
+                  "Kunjungan ditandai tidak hadir. Silakan buat booking baru.",
+              }[b.status]}
+        </strong>
+      </div>
+
       <div className="grid gap-3 text-sm md:grid-cols-2">
         <p>
           {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plateNumber}
@@ -184,29 +195,17 @@ export default function BookingDetails({
           </li>
         ))}
       </ul>
-      {qr.data && (
-        <div className="rounded-xl bg-slate-50 p-4">
-          <p className="text-sm">Tunjukkan QR ini saat tiba di bengkel.</p>
-          {qrImage && (
-            <Image
-              src={qrImage}
-              alt="QR check-in booking"
-              width={220}
-              height={220}
-              unoptimized
-            />
-          )}
-          <p className="break-all font-mono text-xs">{qr.data.qrPayload}</p>
-        </div>
+      {!["COMPLETED", "CANCELLED", "NO_SHOW"].includes(b.status) && (
+        <Field label="Catatan / alasan">
+          <textarea
+            className={inputClass}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Isi alasan untuk pembatalan atau persetujuan admin"
+          />
+        </Field>
       )}
-      <Field label="Catatan / alasan">
-        <textarea
-          className={inputClass}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Isi alasan untuk pembatalan atau persetujuan admin"
-        />
-      </Field>
+
       <div className="flex flex-wrap gap-2">
         {b.status === "PENDING" && user?.role === "CUSTOMER" && (
           <button
@@ -298,23 +297,21 @@ export default function BookingDetails({
           </button>
         )}
       </div>
-      {user?.role === "ADMIN" && b.status === "PENDING" && (
-        <div className="flex flex-wrap gap-2">
-          <input
-            className={inputClass}
-            placeholder="Tempel payload QR pelanggan"
-            value={payload}
-            onChange={(e) => setPayload(e.target.value)}
-          />
-          <button
-            disabled={busy || !payload.trim()}
-            className={buttonClass}
-            onClick={() => run("/bookings/check-in", { qrPayload: payload })}
-          >
-            Check-in pelanggan
-          </button>
-        </div>
-      )}
+      {(user?.role === "ADMIN" || user?.role === "MECHANIC") &&
+        b.status === "PENDING" && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/50 p-3">
+            <span className="text-sm font-medium text-tallero-navy">
+              Pelanggan sudah tiba di bengkel?
+            </span>
+            <button
+              disabled={busy}
+              className={buttonClass}
+              onClick={() => run("/bookings/check-in", { bookingId: id })}
+            >
+              Check-in booking ini ({b.code})
+            </button>
+          </div>
+        )}
       {b.status === "CHECKED_IN" && user?.role === "ADMIN" && (
         <div className="flex flex-wrap gap-2">
           <select
@@ -476,8 +473,17 @@ export default function BookingDetails({
               >
                 Ajukan item tambahan
               </button>
+              <p className="ws-muted">
+                Sebelum menandai siap diambil, lengkapi foto sebelum dan sesudah
+                servis. Semua pekerjaan tambahan harus sudah diputuskan.
+              </p>
               <button
-                disabled={busy}
+                disabled={
+                  busy ||
+                  !photos.data?.some((p) => p.type === "BEFORE") ||
+                  !photos.data?.some((p) => p.type === "AFTER") ||
+                  pending.length > 0
+                }
                 className={`${buttonClass} ml-2`}
                 onClick={() => run(`/bookings/${id}/ready`)}
               >
@@ -497,7 +503,8 @@ export default function BookingDetails({
               rel="noreferrer"
               className="rounded-lg bg-slate-100 px-3 py-2 text-sm"
             >
-              Foto {p.type} #{p.id}
+              Foto {p.type === "BEFORE" ? "sebelum servis" : "sesudah servis"} #
+              {p.id}
             </a>
           ))}
         </div>
@@ -511,7 +518,19 @@ export default function BookingDetails({
               key={p.id}
             >
               <span>
-                {p.method} · {p.status} · {rupiah(p.amount)}
+                {p.method === "CASH" ? "Tunai" : "Online"} ·{" "}
+                {(
+                  {
+                    PENDING: "Menunggu pembayaran",
+                    PAID: "Lunas",
+                    CANCELLED: "Dibatalkan",
+                    EXPIRED: "Kedaluwarsa",
+                    FAILED: "Gagal",
+                    REFUNDED: "Dikembalikan",
+                    DUPLICATE: "Pembayaran ganda",
+                  } as Record<string, string>
+                )[p.status] || p.status}{" "}
+                · {rupiah(p.amount)}
               </span>
               {p.method === "MIDTRANS" && (
                 <button
@@ -528,48 +547,70 @@ export default function BookingDetails({
           ))}
         </div>
       )}
-      {b.status === "COMPLETED" && user?.role === "CUSTOMER" && (
-        <form
-          className="space-y-3 border-t pt-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(`/bookings/${id}/review`, { rating, comment });
-          }}
-        >
-          <Field label="Rating servis">
-            <select
-              className={inputClass}
-              value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-            >
-              {[5, 4, 3, 2, 1].map((v) => (
-                <option key={v} value={v}>
-                  {v} bintang
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Ulasan">
-            <textarea
-              className={inputClass}
-              value={comment}
-              maxLength={1000}
-              onChange={(e) => setComment(e.target.value)}
-            />
-          </Field>
-          <button disabled={busy} className={buttonClass}>
-            Kirim ulasan
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            className={`${buttonClass} ml-2`}
-            onClick={() => online(true)}
-          >
-            Beri tip Rp10.000
-          </button>
-        </form>
+      {b.status === "COMPLETED" && user?.role === "CUSTOMER" && b.review && (
+        <div className="ws-service-guide">
+          <strong>Ulasan Anda · {b.review.rating}/5</strong>
+          <p>{b.review.comment || "Terima kasih sudah memberi penilaian."}</p>
+        </div>
       )}
+      {b.status === "COMPLETED" &&
+        user?.role === "CUSTOMER" &&
+        !b.review &&
+        (!b.completedAt ||
+          now - new Date(b.completedAt).getTime() <= 30 * 86400000) && (
+          <form
+            className="space-y-3 border-t pt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(`/bookings/${id}/review`, { rating, comment });
+            }}
+          >
+            <Field label="Rating servis">
+              <select
+                className={inputClass}
+                value={rating}
+                onChange={(e) => setRating(Number(e.target.value))}
+              >
+                {[5, 4, 3, 2, 1].map((v) => (
+                  <option key={v} value={v}>
+                    {v} bintang
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Ulasan">
+              <textarea
+                className={inputClass}
+                value={comment}
+                maxLength={1000}
+                onChange={(e) => setComment(e.target.value)}
+              />
+            </Field>
+            <button disabled={busy} className={buttonClass}>
+              Kirim ulasan
+            </button>
+          </form>
+        )}
+      {user?.role === "CUSTOMER" &&
+        b.mechanicId &&
+        ["READY_FOR_PICKUP", "COMPLETED"].includes(b.status) &&
+        now - new Date(b.completedAt || b.readyAt || b.scheduledAt).getTime() <=
+          7 * 86400000 && (
+          <div className="border-t pt-4">
+            <p className="ws-muted">
+              Ingin mengapresiasi mekanik? Tip bersifat sukarela dan terpisah
+              dari tagihan servis.
+            </p>
+            <button
+              disabled={busy}
+              type="button"
+              className={buttonClass}
+              onClick={() => online(true)}
+            >
+              Beri tip Rp10.000
+            </button>
+          </div>
+        )}
     </Panel>
   );
 }

@@ -8,6 +8,7 @@ export interface User {
   outletId?: number;
   mustChangePassword: boolean;
   avatarUrl?: string;
+  address?: string | null;
 }
 export interface Envelope<T> {
   success: true;
@@ -47,6 +48,14 @@ export interface Outlet {
   slotCapacity: number;
   timezone: string;
   isActive: boolean;
+}
+export interface Sparepart {
+  id: number;
+  sku: string;
+  name: string;
+  price: number;
+  unit: string;
+  inStock: boolean;
 }
 export interface Vehicle {
   id: number;
@@ -91,6 +100,9 @@ export interface Booking {
   total: number;
   paymentStatus: "PAID" | "UNPAID";
   invoiceNumber?: string;
+  completedAt?: string;
+  readyAt?: string;
+  review?: { id: number; rating: number; comment?: string } | null;
   odometerKm?: number;
   staffNotes?: string;
   customerNotes?: string;

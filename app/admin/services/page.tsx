@@ -90,7 +90,7 @@ export default function ServicesPage() {
           </button>
         </form>
       </Panel>
-      <Panel title={editing ? "Edit layanan" : "Tambah layanan"}>
+      <Panel collapsible title={editing ? "Edit layanan" : "Tambah layanan"}>
         <form
           className="grid gap-3 md:grid-cols-3"
           onSubmit={async (e) => {
