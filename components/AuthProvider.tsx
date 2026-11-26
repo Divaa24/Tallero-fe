@@ -34,6 +34,7 @@ interface AuthState {
   reloadUser: () => Promise<void>;
 }
 const AuthContext = createContext<AuthState | null>(null);
+const TAB_SESSION_KEY = "tallero-active-tab";
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +47,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     const started = revision.current;
+    if (sessionStorage.getItem(TAB_SESSION_KEY) !== "1") {
+      clearSession();
+      postSession("/auth/logout", {}).catch(() => undefined).finally(() => {
+        if (alive && started === revision.current) setLoading(false);
+      });
+      return () => { alive = false; };
+    }
     refreshSession()
       .then(() => api.get<Envelope<User>>("/auth/me"))
       .then((r) => {
@@ -54,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch((error) => {
         if (alive && started === revision.current) {
           setUser(null);
+          sessionStorage.removeItem(TAB_SESSION_KEY);
           setSessionError(
             axios.isAxiosError(error) && error.response?.status === 401
               ? ""
@@ -64,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (alive && started === revision.current) setLoading(false);
       });
-    const expired = () => setUser(null);
+    const expired = () => { sessionStorage.removeItem(TAB_SESSION_KEY); setUser(null); };
     window.addEventListener("tallero-session-expired", expired);
     return () => {
       alive = false;
@@ -75,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     revision.current++;
     clearSession();
     setAccessToken(session.accessToken);
+    sessionStorage.setItem(TAB_SESSION_KEY, "1");
     setUser(session.user);
     setSessionError("");
     setLoading(false);
@@ -83,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await postSession("/auth/logout", {});
     revision.current++;
     clearSession();
+    sessionStorage.removeItem(TAB_SESSION_KEY);
     setUser(null);
   };
   return (
@@ -121,11 +132,11 @@ export function RequireRole({
   }, [user, loading, allowed, sessionError, pathname, router]);
   if (sessionError)
     return (
-      <div role="alert" className="space-y-3 p-8 text-red-700">
+      <div className="ws-session-error" role="alert">
+        <span className="ws-eyebrow">KONEKSI AKUN</span>
+        <h2>Sesi belum dapat diperiksa</h2>
         <p>{sessionError}</p>
-        <button onClick={() => window.location.reload()}>
-          Periksa sesi kembali
-        </button>
+        <button onClick={() => window.location.reload()}>Coba lagi</button>
       </div>
     );
   if (

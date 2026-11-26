@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { api, API_BASE_URL, downloadFile, errorMessage } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useApi } from "@/hooks/use-api";
@@ -30,6 +31,7 @@ export default function BookingDetails({
   const { user } = useAuth();
   const resource = useApi<Booking>(`/bookings/${id}`);
   const b = resource.data;
+  const qr = useApi<{ code: string; qrPayload: string }>(user?.role === "CUSTOMER" && b?.status === "PENDING" ? `/bookings/${id}/qr` : null);
   const photos = useApi<Photo[]>(`/bookings/${id}/photos`);
   const payments = useApi<Payment[]>(
     user?.role === "MECHANIC" ? null : `/bookings/${id}/payments`,
@@ -107,6 +109,10 @@ export default function BookingDetails({
   }
   if (resource.loading) return <p className="p-4">Memuat booking…</p>;
   if (!b) return <ErrorNotice message={resource.error} />;
+  const bookingDay = new Intl.DateTimeFormat("en-CA", { timeZone: b.outlet.timezone || "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(b.scheduledAt));
+  const currentDay = new Intl.DateTimeFormat("en-CA", { timeZone: b.outlet.timezone || "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
+  const checkInOpens = new Date(b.scheduledAt).getTime() - 60 * 60 * 1000;
+  const canCheckIn = bookingDay === currentDay && now >= checkInOpens;
   const staff =
     user?.role === "ADMIN" ||
     (user?.role === "MECHANIC" && b.mechanicId === user.id);
@@ -117,48 +123,45 @@ export default function BookingDetails({
     (i) => i.approvalStatus === "PENDING_APPROVAL",
   );
   const imageOrigin = API_BASE_URL.replace(/\/api\/v1$/, "");
+  const progressStep = b.status === "PENDING" ? 0 : b.status === "CHECKED_IN" ? 1 : ["IN_PROGRESS", "WAITING_APPROVAL"].includes(b.status) ? 2 : b.status === "READY_FOR_PICKUP" ? 3 : b.status === "COMPLETED" ? 4 : -1;
+  const nextAction = user?.role === "CUSTOMER"
+    ? b.status === "PENDING" ? "Simpan bukti booking dan datang sesuai jadwal. Staf akan melakukan check-in saat Anda tiba."
+      : b.status === "WAITING_APPROVAL" ? "Periksa pekerjaan tambahan di bawah, lalu setujui atau tolak sebelum mekanik melanjutkan."
+      : b.status === "READY_FOR_PICKUP" && b.paymentStatus === "UNPAID" ? "Selesaikan pembayaran agar kendaraan dapat diserahkan."
+      : b.status === "COMPLETED" ? "Lihat invoice dan beri ulasan untuk kunjungan ini."
+      : "Pantau perkembangan servis di halaman ini. Kami akan memberi kabar jika perlu keputusan Anda."
+    : b.status === "PENDING" ? "Saat pelanggan tiba, lakukan check-in. Admin dapat menyiapkan penugasan mekanik sekarang."
+      : b.status === "CHECKED_IN" ? "Tugaskan mekanik, lalu mulai pengerjaan kendaraan."
+      : b.status === "WAITING_APPROVAL" ? "Tunggu keputusan pelanggan atas pekerjaan tambahan sebelum menyelesaikan servis."
+      : b.status === "IN_PROGRESS" ? "Catat inspeksi dan foto sebelum serta sesudah servis, lalu tandai siap diambil."
+      : b.status === "READY_FOR_PICKUP" ? "Pastikan pembayaran lunas, kemudian serahkan kendaraan."
+      : "Pekerjaan pada booking ini sudah berakhir.";
   return (
     <Panel title={`${b.code} · ${statusLabels[b.status]}`}>
       <ErrorNotice message={error || resource.error} />
-      <div className="ws-service-guide">
-        <strong>
-          {b.paymentStatus === "PAID" && b.status === "READY_FOR_PICKUP"
-            ? "Pembayaran diterima. Kendaraan dapat diserahterimakan oleh kasir."
-            : {
-                PENDING:
-                  "Booking terjadwal. Sebutkan kode booking saat tiba di outlet untuk check-in.",
-                CHECKED_IN:
-                  "Kendaraan sudah check-in. Menunggu penugasan dan mulai pengerjaan.",
-                IN_PROGRESS:
-                  "Servis sedang dikerjakan. Bengkel akan memberi kabar bila ada temuan tambahan.",
-                WAITING_APPROVAL:
-                  "Ada pekerjaan tambahan yang memerlukan keputusan. Periksa rincian item di bawah.",
-                READY_FOR_PICKUP:
-                  "Kendaraan siap diambil. Selesaikan tagihan sebelum serah terima.",
-                COMPLETED:
-                  "Servis selesai. Invoice dan catatan pekerjaan dapat Anda lihat kembali.",
-                CANCELLED:
-                  "Booking telah dibatalkan. Buat jadwal baru bila ingin berkunjung kembali.",
-                NO_SHOW:
-                  "Kunjungan ditandai tidak hadir. Silakan buat booking baru.",
-              }[b.status]}
-        </strong>
+      <div className="ws-booking-next">
+        <div><span className="ws-eyebrow">LANGKAH BERIKUTNYA</span><strong>{nextAction}</strong></div>
+        <span className="ws-booking-state">{statusLabels[b.status]}</span>
       </div>
 
-      <div className="grid gap-3 text-sm md:grid-cols-2">
-        <p>
-          {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plateNumber}
-        </p>
-        <p>
-          {b.outlet.name} · {dateTime(b.scheduledAt)}
-        </p>
-        <p>Mekanik: {b.mechanic?.name || "Belum ditugaskan"}</p>
-        <p>
-          Total: <strong>{rupiah(b.total)}</strong> ·{" "}
-          {b.paymentStatus === "PAID" ? "Lunas" : "Belum lunas"}
-        </p>
-        {b.queueNumber && <p>Nomor antrean: {b.queueNumber}</p>}
+      {progressStep >= 0 && <ol className="ws-booking-progress" aria-label="Tahap servis">
+        {["Terjadwal", "Check-in", "Dikerjakan", "Siap diambil", "Selesai"].map((label, index) => <li key={label} className={index < progressStep ? "is-done" : index === progressStep ? "is-current" : ""}><span>{index < progressStep ? "✓" : String(index + 1).padStart(2, "0")}</span><strong>{label}</strong></li>)}
+      </ol>}
+
+      {user?.role === "CUSTOMER" && b.status === "PENDING" && (
+        <section className="ws-checkin-ticket" aria-label="Bukti booking untuk check-in">
+          <div><span className="ws-eyebrow">BUKTI KUNJUNGAN</span><h3>Tunjukkan saat tiba di bengkel</h3><p>Staf memindai QR untuk membuka halaman check-in admin, atau mencari kode booking berikut. Check-in tersedia pada hari kunjungan.</p><strong>{b.code}</strong></div>
+          {qr.data?.qrPayload ? <div className="ws-qr" role="img" aria-label="QR check-in booking"><QRCodeSVG value={`${typeof window !== "undefined" ? window.location.origin : ""}/admin/bookings?qr=${encodeURIComponent(qr.data.qrPayload)}`} size={144} marginSize={1} /></div> : <span>{qr.loading ? "Menyiapkan QR…" : qr.error || "QR belum tersedia"}</span>}
+        </section>
+      )}
+
+      <div className="ws-booking-facts">
+        <div><span>Kendaraan</span><strong>{b.vehicle.brand} {b.vehicle.model}</strong><small>{b.vehicle.plateNumber}</small></div>
+        <div><span>Tempat & waktu</span><strong>{b.outlet.name}</strong><small>{dateTime(b.scheduledAt)}</small></div>
+        <div><span>Mekanik</span><strong>{b.mechanic?.name || "Belum ditugaskan"}</strong><small>{b.queueNumber ? `Antrean nomor ${b.queueNumber}` : "Penugasan oleh bengkel"}</small></div>
+        <div><span>Estimasi tagihan</span><strong>{rupiah(b.total)}</strong><small>{b.paymentStatus === "PAID" ? "Sudah dibayar" : "Belum dibayar"}</small></div>
       </div>
+      <div className="ws-booking-section-title"><div><span className="ws-eyebrow">RINCIAN PEKERJAAN</span><h3>Layanan & barang</h3></div><span>{b.items.length} item</span></div>
       <ul className="divide-y divide-slate-100">
         {b.items.map((i) => (
           <li
@@ -195,7 +198,7 @@ export default function BookingDetails({
           </li>
         ))}
       </ul>
-      {!["COMPLETED", "CANCELLED", "NO_SHOW"].includes(b.status) && (
+      {!["COMPLETED", "CANCELLED", "NO_SHOW"].includes(b.status) && !(user?.role === "CUSTOMER" && b.status === "PENDING") && (
         <Field label="Catatan / alasan">
           <textarea
             className={inputClass}
@@ -207,15 +210,6 @@ export default function BookingDetails({
       )}
 
       <div className="flex flex-wrap gap-2">
-        {b.status === "PENDING" && user?.role === "CUSTOMER" && (
-          <button
-            disabled={busy || !note.trim()}
-            className={buttonClass}
-            onClick={() => run(`/bookings/${id}/cancel`, { reason: note })}
-          >
-            Batalkan booking
-          </button>
-        )}
         {user?.role === "ADMIN" &&
           ["PENDING", "CHECKED_IN", "IN_PROGRESS", "WAITING_APPROVAL"].includes(
             b.status,
@@ -297,6 +291,7 @@ export default function BookingDetails({
           </button>
         )}
       </div>
+      {user?.role === "CUSTOMER" && b.status === "PENDING" && <details className="ws-booking-cancel"><summary>Perlu membatalkan kunjungan?</summary><p>Booking yang dibatalkan tidak dapat dipulihkan. Anda dapat membuat jadwal baru kapan saja.</p><Field label="Alasan pembatalan"><textarea className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ceritakan alasan singkat" /></Field><button disabled={busy || !note.trim()} className={buttonClass} onClick={() => run(`/bookings/${id}/cancel`, { reason: note })}>Batalkan booking</button></details>}
       {(user?.role === "ADMIN" || user?.role === "MECHANIC") &&
         b.status === "PENDING" && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/50 p-3">
@@ -304,16 +299,18 @@ export default function BookingDetails({
               Pelanggan sudah tiba di bengkel?
             </span>
             <button
-              disabled={busy}
+              disabled={busy || !canCheckIn}
               className={buttonClass}
               onClick={() => run("/bookings/check-in", { bookingId: id })}
             >
               Check-in booking ini ({b.code})
             </button>
+            {!canCheckIn && <span className="text-sm text-slate-600">Check-in dibuka pada hari jadwal, mulai 60 menit sebelumnya. Jadwal: {dateTime(b.scheduledAt)}.</span>}
           </div>
         )}
-      {b.status === "CHECKED_IN" && user?.role === "ADMIN" && (
+      {["PENDING", "CHECKED_IN"].includes(b.status) && user?.role === "ADMIN" && (
         <div className="flex flex-wrap gap-2">
+          <p className="w-full text-sm text-slate-600">Pilih mekanik yang bertugas di {b.outlet.name}. Penugasan boleh disiapkan sebelum pelanggan tiba.</p>
           <select
             aria-label="Mekanik penangan"
             className={inputClass}
@@ -336,6 +333,8 @@ export default function BookingDetails({
           >
             Tugaskan mekanik
           </button>
+          {!mechanics.loading && !mechanics.data?.length && <p className="w-full text-sm text-amber-800">Belum ada mekanik aktif di outlet ini. Buat atau pindahkan mekanik dari menu Staf & pengguna.</p>}
+          {b.status === "CHECKED_IN" && <>
           <button
             disabled={busy || !(mechanicId || b.mechanicId)}
             className={buttonClass}
@@ -347,6 +346,7 @@ export default function BookingDetails({
           >
             Mulai pengerjaan
           </button>
+          </>}
         </div>
       )}
       {b.status === "CHECKED_IN" &&

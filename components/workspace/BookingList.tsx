@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, CalendarDays, Search } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useWorkshopEvents } from "@/hooks/use-workshop-events";
 import { Booking, Outlet, dateTime, rupiah, statusLabels } from "@/lib/types";
 import { ErrorNotice } from "@/components/workshop/ui";
+import { api, errorMessage } from "@/lib/api";
 export function BookingRows({
   items,
   root,
@@ -14,7 +16,7 @@ export function BookingRows({
   root: string;
 }) {
   return (
-    <div className="ws-table-scroll">
+    <div className="ws-table-scroll ws-booking-table">
       <table className="ws-table">
         <thead>
           <tr>
@@ -28,28 +30,28 @@ export function BookingRows({
         <tbody>
           {items.map((b) => (
             <tr key={b.id}>
-              <td>
+              <td data-label="Booking / kendaraan">
                 <strong>{b.code}</strong>
                 <small>
                   {b.vehicle.plateNumber} · {b.vehicle.brand} {b.vehicle.model}
                 </small>
               </td>
-              <td>
+              <td data-label="Jadwal & outlet">
                 {dateTime(b.scheduledAt)}
                 <small>{b.outlet.name}</small>
               </td>
-              <td>
+              <td data-label="Status servis">
                 <span className="ws-status" data-status={b.status}>
                   {statusLabels[b.status]}
                 </span>
               </td>
-              <td>
+              <td data-label="Tagihan">
                 <strong>{rupiah(b.total)}</strong>
                 <small>
                   {b.paymentStatus === "PAID" ? "Lunas" : "Belum lunas"}
                 </small>
               </td>
-              <td>
+              <td data-label="Detail">
                 <Link
                   className="ws-detail-link"
                   href={`${root}/bookings/${b.id}`}
@@ -68,13 +70,34 @@ export default function BookingList({
   admin = false,
   mechanic = false,
   root,
+  initialQr = "",
 }: {
   admin?: boolean;
   mechanic?: boolean;
   root?: string;
+  initialQr?: string;
 }) {
   const actualRoot =
     root || (admin ? "/admin" : mechanic ? "/mechanic" : "/user");
+  const router = useRouter();
+  const [checkInProof, setCheckInProof] = useState(initialQr);
+  const [checkInError, setCheckInError] = useState("");
+  const [checkInBusy, setCheckInBusy] = useState(false);
+  async function checkInFromProof(event: React.FormEvent) {
+    event.preventDefault();
+    if (checkInBusy || !checkInProof.trim()) return;
+    setCheckInBusy(true);
+    setCheckInError("");
+    try {
+      const proof = checkInProof.trim();
+      const result = await api.post<{ data: Booking }>("/bookings/check-in", proof.includes(".") ? { qrPayload: proof } : { code: proof });
+      router.push(`/admin/bookings/${result.data.data.id}`);
+    } catch (error) {
+      setCheckInError(errorMessage(error));
+    } finally {
+      setCheckInBusy(false);
+    }
+  }
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
@@ -124,6 +147,10 @@ export default function BookingList({
           </Link>
         )}
       </div>
+      {admin && <form className="ws-scan-card" onSubmit={checkInFromProof}>
+        <div><span className="ws-eyebrow">KEDATANGAN PELANGGAN</span><h2>Check-in dari bukti booking</h2><p>Pindai QR pelanggan dengan kamera ponsel staf, atau masukkan kode booking. Check-in hanya dibuka pada hari jadwal, mulai 60 menit sebelumnya.</p></div>
+        <div><label htmlFor="check-in-proof">Kode booking / hasil pindai QR</label><div className="ws-scan-controls"><input id="check-in-proof" value={checkInProof} onChange={(event) => setCheckInProof(event.target.value)} placeholder="TLR-..." /><button disabled={checkInBusy || !checkInProof.trim()}>{checkInBusy ? "Memproses…" : "Check-in"}</button></div><ErrorNotice message={checkInError} /></div>
+      </form>}
       <div className="ws-panel">
         <form
           className="ws-filters"

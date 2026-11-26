@@ -34,7 +34,7 @@ const adminNav = [
   { label: "Ringkasan", href: "dashboard", icon: LayoutDashboard },
   { label: "Booking & servis", href: "bookings", icon: CalendarDays },
   { label: "Layanan", href: "services", icon: Wrench },
-  { label: "Suku cadang", href: "spareparts", icon: Package },
+  { label: "Jual suku cadang", href: "spareparts", icon: Package },
   { label: "Outlet", href: "outlets", icon: MapPin },
   { label: "Staf & pelanggan", href: "staff", icon: Users },
   { label: "Laporan", href: "reports", icon: ChartNoAxesCombined },
@@ -45,7 +45,7 @@ const customerNav = [
   { label: "Booking baru", href: "booking", icon: Plus },
   { label: "Booking saya", href: "bookings", icon: CalendarDays },
   { label: "Kendaraan saya", href: "vehicles", icon: CarFront },
-  { label: "Suku cadang", href: "spareparts", icon: Package },
+  { label: "Beli suku cadang", href: "spareparts", icon: Package },
 ];
 const mechanicNav = [
   { label: "Antrean bengkel", href: "queue", icon: LayoutDashboard },

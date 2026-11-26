@@ -28,7 +28,7 @@ export default function VehicleManager({
     model: "",
     type: "CAR" as Vehicle["type"],
     year: new Date().getFullYear(),
-    lastOdometerKm: 0,
+    lastOdometerKm: "" as string | number,
   };
   const [form, setForm] = useState(empty);
   const history = useApi<{ items: Booking[] }>(
@@ -55,7 +55,7 @@ export default function VehicleManager({
       await api.request({
         url: editing ? `/vehicles/${editing}` : "/vehicles",
         method: editing ? "patch" : "post",
-        data: form,
+        data: { ...form, lastOdometerKm: form.lastOdometerKm === "" ? 0 : Number(form.lastOdometerKm) },
       });
       setForm(empty);
       setEditing(null);
@@ -88,7 +88,7 @@ export default function VehicleManager({
                   model: v.model,
                   type: v.type,
                   year: v.year,
-                  lastOdometerKm: v.lastOdometerKm || 0,
+                  lastOdometerKm: v.lastOdometerKm ? String(v.lastOdometerKm) : "",
                 });
               }}
             >
@@ -162,25 +162,24 @@ export default function VehicleManager({
             <option value="MOTORCYCLE">Motor</option>
           </select>
         </Field>
-        <Field label="Tahun">
-          <input
+        <Field label="Tahun kendaraan">
+          <select
             className={inputClass}
-            type="number"
             required
-            min={1950}
-            max={new Date().getFullYear() + 1}
             value={form.year}
             onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
-          />
+          >{Array.from({ length: new Date().getFullYear() - 1948 }, (_, index) => new Date().getFullYear() + 1 - index).map((year) => <option value={year} key={year}>{year}</option>)}</select>
         </Field>
         <Field label="Odometer terakhir (km)">
           <input
             className={inputClass}
-            type="number"
-            min={0}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            placeholder="Contoh: 25000"
             value={form.lastOdometerKm}
             onChange={(e) =>
-              setForm({ ...form, lastOdometerKm: Number(e.target.value) })
+              setForm({ ...form, lastOdometerKm: e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "") })
             }
           />
         </Field>

@@ -477,7 +477,12 @@
   justify-content: space-between;
   align-items: center;
   gap: 25px;
+  overflow: hidden;
+  min-height: 242px;
 }
+.ws-welcome > div:first-child { position: relative; z-index: 1; }
+.ws-welcome-photo { position: relative; width: 37%; align-self: stretch; flex-shrink: 0; margin: -32px -35px -32px 0; }
+.ws-welcome-photo img { object-fit: cover; object-position: center; }
 .ws-welcome h2 {
   font-size: 29px;
   font-weight: 500;
@@ -1246,8 +1251,93 @@
 .ws-parts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-top: 24px; }
 .ws-part-card { overflow: hidden; border: 1px solid #e0e7e9; border-radius: 18px; background: white; box-shadow: 0 8px 28px #17324a0a; }
 .ws-part-art { height: 135px; display: grid; place-items: center; color: #1b5f68; background: radial-gradient(circle at 72% 24%, #f5c779 0 12%, transparent 13%), linear-gradient(145deg, #dcebe9, #f4f6f0); }
+.ws-part-art:has(img) { position: relative; height: 190px; background: #eeeae3; }
+.ws-part-art img { object-fit: contain; }
+.ws-booking-parts { border: 1px solid #dbe5e4; border-radius: 14px; padding: 18px; background: #fbfcfa; }
+.ws-booking-parts summary { cursor: pointer; color: #17324a; }
+.ws-booking-parts summary span { display: block; margin: 4px 0 0 20px; color: #667789; font-size: 13px; }
+.ws-booking-parts > p { margin: 15px 0 6px; }
+.ws-no-slots { display: grid; gap: 4px; margin-top: 10px; padding: 14px; border-radius: 10px; background: #fff5e7; color: #684816; }
+.ws-no-slots span { font-size: 13px; }
+.ws-no-slots button { justify-self: start; margin-top: 6px; color: #174456; font-weight: 700; text-decoration: underline; }
+.ws-checkin-ticket { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin: 20px 0; padding: 22px; border: 1px solid #d7e3e3; border-radius: 15px; background: linear-gradient(135deg, #f7faf7, #e7f0ed); }
+.ws-checkin-ticket h3 { margin: 6px 0; color: #173d4d; font-size: 19px; }
+.ws-checkin-ticket p { max-width: 470px; margin-bottom: 13px; color: #526b72; font-size: 13px; }
+.ws-checkin-ticket strong { color: #173d4d; font-size: 18px; letter-spacing: .05em; }
+.ws-qr { flex: none; padding: 10px; border-radius: 10px; background: white; }
+@media (max-width: 560px) { .ws-checkin-ticket { flex-direction: column; align-items: flex-start; } }
+.ws-parts-search { display: grid; max-width: 380px; gap: 7px; color: #17324a; font-size: 13px; font-weight: 600; margin-top: 22px; }
+.ws-parts-search input { border: 1px solid #d1dcde; border-radius: 10px; padding: 11px 13px; background: white; font: inherit; }
+.ws-parts-more { margin-top: 22px; }
+@media (max-width: 760px) { .ws-welcome { flex-direction: column; align-items: stretch; padding-bottom: 0; } .ws-welcome-photo { width: calc(100% + 50px); height: 170px; margin: 6px -25px 0; align-self: auto; } }
 .ws-part-body { padding: 20px; }
 .ws-part-body small { color: #647887; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
 .ws-part-body h2 { margin: 8px 0; font-size: 18px; color: #17324a; }
 .ws-part-body strong { display: block; font-size: 19px; color: #1b5f68; }
 .ws-part-body p { margin: 8px 0 18px; color: #667789; font-size: 13px; }
+.ws-booking-next { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin: 4px 0 24px; padding: 22px 26px; border-radius: 16px; color: #fff; background: radial-gradient(circle at 90% 0, #296e78 0, transparent 33%), linear-gradient(115deg, #123c4d, #215b63); }
+.ws-booking-next .ws-eyebrow { display: block; margin-bottom: 10px; color: #abd0d2; }
+.ws-booking-next strong { display: block; max-width: 650px; font-size: 17px; line-height: 1.5; font-weight: 550; }
+.ws-booking-state { flex: none; padding: 7px 12px; border: 1px solid #ffffff4a; border-radius: 99px; background: #ffffff18; color: white; font-size: 12px; font-weight: 700; }
+.ws-booking-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0 0 28px; list-style: none; }
+.ws-booking-progress li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 10px; position: relative; color: #8b9da4; }
+.ws-booking-progress li:first-child { padding-left: 0; }
+.ws-booking-progress li:not(:first-child)::before { content: ''; width: 16px; height: 1px; position: absolute; left: -9px; background: #cddbdc; }
+.ws-booking-progress li span { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; border: 1px solid #d9e2e3; background: #f5f7f6; font-size: 11px; font-weight: 800; }
+.ws-booking-progress li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+.ws-booking-progress li.is-done { color: #337a73; }
+.ws-booking-progress li.is-done span { background: #e0f1e9; border-color: #c3e4d3; }
+.ws-booking-progress li.is-current { color: #123d4e; }
+.ws-booking-progress li.is-current span { color: white; border-color: #185266; background: #185266; }
+.ws-booking-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 22px 0 32px; }
+.ws-booking-facts > div { min-width: 0; padding: 17px 18px; border: 1px solid #e2e9e9; border-radius: 12px; background: #fafbf9; }
+.ws-booking-facts span { display: block; margin-bottom: 8px; color: #72878e; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ws-booking-facts strong { display: block; overflow: hidden; text-overflow: ellipsis; color: #173d4d; font-size: 15px; white-space: nowrap; }
+.ws-booking-facts small { display: block; margin-top: 5px; color: #647b83; font-size: 12px; }
+.ws-booking-section-title { display: flex; justify-content: space-between; align-items: end; padding-bottom: 12px; border-bottom: 1px solid #e3eaea; }
+.ws-booking-section-title h3 { color: #173d4d; font-size: 19px; font-weight: 700; }
+.ws-booking-section-title > span { color: #647b83; font-size: 12px; }
+.ws-booking-cancel { margin-top: 20px; padding: 15px 18px; border-top: 1px solid #e5eaea; color: #647b83; font-size: 13px; }
+.ws-booking-cancel summary { width: fit-content; cursor: pointer; font-weight: 700; }
+.ws-booking-cancel p { margin: 12px 0; }
+.ws-booking-cancel button { margin-top: 10px; }
+@media (max-width: 900px) { .ws-booking-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ws-booking-progress li { padding: 0 5px; gap: 5px; } .ws-booking-progress li strong { font-size: 10px; } }
+@media (max-width: 560px) { .ws-booking-next { flex-direction: column; padding: 20px; } .ws-booking-next strong { font-size: 15px; } .ws-booking-progress li { flex-direction: column; align-items: flex-start; } .ws-booking-progress li strong { white-space: normal; line-height: 1.2; } .ws-booking-progress li:not(:first-child)::before { top: 15px; } .ws-booking-facts { gap: 7px; } .ws-booking-facts > div { padding: 13px; } .ws-booking-facts strong { font-size: 13px; } }
+.ws-session-error { max-width: 540px; margin: 15vh auto; padding: 34px; border: 1px solid #e4e9e8; border-radius: 18px; background: white; box-shadow: 0 16px 50px #123d4d12; }
+.ws-session-error h2 { margin: 8px 0; color: #173d4d; font-size: 23px; font-weight: 700; }
+.ws-session-error p { margin-bottom: 20px; color: #637b83; line-height: 1.6; }
+.ws-session-error button { padding: 10px 17px; border-radius: 9px; background: #173d4d; color: white; font-weight: 700; }
+.ws-booking-hero { position: relative; overflow: hidden; min-height: 186px; margin-bottom: 18px; padding: 30px 34px; border-radius: 17px; color: white; background: #173d4d; }
+.ws-booking-hero > div:first-child { position: relative; z-index: 1; max-width: 600px; }
+.ws-booking-hero .ws-eyebrow { color: #a8d6d7; }
+.ws-booking-hero h1 { color: white; }
+.ws-booking-hero p:not(.ws-eyebrow), .ws .ws-booking-hero p:not(.ws-eyebrow) { max-width: 530px; color: #c8dee0; }
+.ws-booking-hero-art { position: absolute; inset: 0 0 0 auto; width: 42%; opacity: .55; }
+.ws-booking-hero-art::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #173d4d, transparent 65%); }
+.ws-booking-hero-art img { object-fit: cover; object-position: center; }
+.ws-step-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; border: 0; font-size: 12px; }
+.ws-step-bar span { display: flex; align-items: center; gap: 11px; padding: 13px 15px; border: 1px solid #e0e8e8; border-radius: 11px; background: #fff; color: #7c9096; font-weight: 650; }
+.ws-step-bar b { display: grid; place-items: center; width: 29px; height: 29px; flex: none; border-radius: 50%; background: #eef3f2; color: #749198; font-size: 10px; }
+.ws-step-bar .is-current { border-color: #bed7d8; color: #123d4e; background: #f0f7f5; }
+.ws-step-bar .is-current b { color: white; background: #185266; }
+.ws-step-bar .is-done b { color: #2e7768; background: #ddf0e8; }
+@media (max-width: 760px) { .ws-booking-hero { min-height: 190px; padding: 27px; } .ws-booking-hero-art { width: 65%; opacity: .28; } .ws-step-bar { gap: 5px; } .ws-step-bar span { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; font-size: 10px; } }
+.ws-scan-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 430px); gap: 24px; align-items: center; margin: 0 0 24px; padding: 22px 26px; border: 1px solid #cbdfe0; border-radius: 14px; background: linear-gradient(105deg, #eaf3f1, #f9fbf9); }
+.ws-scan-card h2 { margin: 4px 0; color: #173d4d; font-size: 18px; font-weight: 700; }
+.ws-scan-card p { max-width: 590px; color: #5e787f; font-size: 12px; line-height: 1.6; }
+.ws-scan-card label { display: block; margin-bottom: 7px; color: #3d656e; font-size: 11px; font-weight: 700; }
+.ws-scan-controls { display: flex; gap: 8px; }
+.ws-scan-controls input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid #c9dadc; border-radius: 9px; background: white; }
+.ws-scan-controls button { padding: 10px 16px; border-radius: 9px; background: #173d4d; color: white; font-size: 12px; font-weight: 700; }
+.ws-scan-controls button:disabled { opacity: .5; }
+@media (max-width: 760px) { .ws-scan-card { grid-template-columns: 1fr; gap: 15px; padding: 20px; } }
+@media (max-width: 600px) {
+  .ws-booking-table { overflow: visible; }
+  .ws-booking-table .ws-table, .ws-booking-table tbody { display: block; width: 100%; min-width: 0; white-space: normal; }
+  .ws-booking-table thead { display: none; }
+  .ws-booking-table tr { display: grid; gap: 0; margin: 0 0 12px; padding: 10px 15px; border: 1px solid #e0e8e8; border-radius: 11px; background: white; }
+  .ws-booking-table td { display: block; min-width: 0; padding: 8px 0; border: 0; white-space: normal; }
+  .ws-booking-table td:not(:first-child) { border-top: 1px solid #edf1ef; }
+  .ws-booking-table td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #8b9da4; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .ws-booking-table td:last-child { padding-bottom: 3px; }
+}

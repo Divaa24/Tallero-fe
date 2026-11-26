@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   Panel,
@@ -12,6 +13,7 @@ import {
 } from "@/components/workshop/ui";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
+import { partImage } from "@/lib/part-images";
 import {
   Booking,
   Envelope,
@@ -23,6 +25,11 @@ import {
   rupiah,
   localDate,
 } from "@/lib/types";
+const tomorrow = () => localDate(new Date(Date.now() + 86400000));
+const suggestedDate = () => {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  return hour >= 16 ? tomorrow() : localDate();
+};
 function BookingForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -39,8 +46,9 @@ function BookingForm() {
     const partId = Number(params.get("part"));
     return partId > 0 ? { [partId]: 1 } : {};
   });
+  const [partsOpen, setPartsOpen] = useState(() => Number(params.get("part")) > 0);
   const [date, setDate] = useState(
-    () => params.get("date") || localDate(new Date(Date.now() + 86400000)),
+    () => params.get("date") || suggestedDate(),
   );
   const [slot, setSlot] = useState("");
   const [notes, setNotes] = useState("");
@@ -53,6 +61,7 @@ function BookingForm() {
   );
   const vehicle = vehicles.data?.find((v) => v.id === Number(vehicleId));
   const chosen = services.data?.filter((s) => serviceIds.includes(s.id)) || [];
+  const bookingStage = !vehicleId || !outletId ? 0 : !serviceIds.length ? 1 : 2;
   const [bounds] = useState(() => ({
     min: localDate(),
     max: localDate(new Date(Date.now() + 30 * 86400000)),
@@ -89,20 +98,19 @@ function BookingForm() {
   }
   return (
     <>
-      <div className="ws-page-heading">
+      <div className="ws-page-heading ws-booking-hero">
         <div>
           <p className="ws-eyebrow">KUNJUNGAN BERIKUTNYA</p>
           <h1>Jadwalkan perawatan.</h1>
           <p>
-            Pilih kendaraan, layanan, dan waktu yang sesuai. Rincian pilihan
-            Anda dapat ditinjau sebelum dikonfirmasi.
+            Pilih kendaraan, layanan, lalu jam kedatangan. Anda akan mendapat
+            bukti booking untuk ditunjukkan saat tiba di bengkel.
           </p>
         </div>
+        <div className="ws-booking-hero-art"><Image src="/images/workshop.jpg" alt="Detail komponen mesin yang sedang dirawat" fill sizes="(max-width: 760px) 100vw, 420px" /></div>
       </div>
       <div className="ws-step-bar">
-        <span>01 · Kendaraan & outlet</span>
-        <span>02 · Pilih layanan</span>
-        <span>03 · Jadwal & konfirmasi</span>
+        {["Kendaraan & outlet", "Pilih layanan", "Jadwal & konfirmasi"].map((label, index) => <span key={label} className={index === bookingStage ? "is-current" : index < bookingStage ? "is-done" : ""}><b>{index < bookingStage ? "✓" : `0${index + 1}`}</b>{label}</span>)}
       </div>
       {!vehicles.loading && !vehicles.data?.length && (
         <div className="ws-empty">
@@ -222,14 +230,14 @@ function BookingForm() {
           {!services.loading && !services.data?.length && (
             <Empty>Belum ada layanan tersedia.</Empty>
           )}
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-tallero-navy">Suku cadang untuk servis (opsional)</h3>
-            <Link href="/user/spareparts" className="text-sm text-tallero-teal">Lihat katalog</Link>
-          </div>
-          <p className="text-sm text-slate-600">Suku cadang dipasang saat kunjungan servis. Stok dikonfirmasi saat kendaraan dikerjakan; pembayaran dilakukan setelah tagihan siap.</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <details className="ws-booking-parts" open={partsOpen} onToggle={(event) => setPartsOpen(event.currentTarget.open)}>
+            <summary><strong>Perlu suku cadang juga?</strong><span>Opsional · pilih barang jika Anda sudah tahu yang dibutuhkan</span></summary>
+            <p className="text-sm text-slate-600">Belum yakin? Lewati bagian ini. Mekanik akan memeriksa kendaraan dan meminta persetujuan Anda sebelum memasang barang tambahan.</p>
+            <Link href="/user/spareparts" className="text-sm text-tallero-teal">Lihat katalog suku cadang</Link>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {spareparts.data?.map((part) => (
               <label key={part.id} className="rounded-xl border border-slate-200 p-4">
+                {partImage(part.sku) && <Image src={partImage(part.sku)!} alt={part.name} width={180} height={100} className="mb-3 h-24 w-full rounded-lg object-cover" />}
                 <strong className="block text-sm">{part.name}</strong>
                 <span className="block text-xs text-slate-500">{rupiah(part.price)} / {part.unit}</span>
                 <span className="block text-xs text-slate-500">{part.inStock ? "Tersedia" : "Stok habis"}</span>
@@ -239,6 +247,7 @@ function BookingForm() {
             ))}
           </div>
           <ErrorNotice message={spareparts.error} />
+          </details>
           {available.loading && (
             <p className="text-sm">Memeriksa ketersediaan…</p>
           )}
@@ -269,6 +278,9 @@ function BookingForm() {
               {available.data.closureReason && (
                 <p>{available.data.closureReason}</p>
               )}
+              {!available.data.slots.some((s) => ["AVAILABLE", "LIMITED"].includes(s.status)) && (
+                <div className="ws-no-slots"><strong>Belum ada jam yang bisa dipilih pada tanggal ini.</strong><span>Coba hari berikutnya atau pilih outlet lain.</span><button type="button" disabled={date >= bounds.max} onClick={() => { setDate(localDate(new Date(new Date(`${date}T12:00:00+07:00`).getTime() + 86400000))); setSlot(""); }}>Lihat hari berikutnya</button></div>
+              )}
             </Field>
           )}
           <Field label="Keluhan / catatan (opsional)">
@@ -281,7 +293,7 @@ function BookingForm() {
           </Field>
           <div className="flex flex-wrap items-center gap-4">
             <strong>
-              Estimasi layanan:{" "}
+              Estimasi layanan dan barang:{" "}
               {rupiah(chosen.reduce((sum, s) => sum + s.price, 0) + (spareparts.data ?? []).reduce((sum, part) => sum + part.price * (partQuantities[part.id] ?? 0), 0))}
             </strong>
             <button

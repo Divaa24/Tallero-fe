@@ -1,4 +1,5 @@
 import BookingList from "@/components/workspace/BookingList";
-export default function Page() {
-  return <BookingList admin />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ qr?: string }> }) {
+  const { qr } = await searchParams;
+  return <BookingList admin initialQr={qr || ""} />;
 }

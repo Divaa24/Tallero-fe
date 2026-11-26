@@ -2,6 +2,7 @@
 import { Suspense, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -88,7 +89,7 @@ function Dashboard() {
             Kelola kendaraan <ArrowUpRight size={16} />
           </Link>
         </div>
-        <CarFront size={145} strokeWidth={0.8} />
+        <div className="ws-welcome-photo"><Image src="/images/tallero-car.jpg" alt="Mobil yang sedang melaju" fill sizes="(max-width: 760px) 100vw, 360px" priority /></div>
       </div>
       <ErrorNotice
         message={
