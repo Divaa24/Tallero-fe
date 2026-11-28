@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Pencil, Power, Trash2 } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useApi } from "@/hooks/use-api";
 import { Category, Service, rupiah } from "@/lib/types";
@@ -19,6 +20,7 @@ export default function ServicesPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
+  const [confirmService, setConfirmService] = useState<{ service: Service; action: "status" | "delete" } | null>(null);
   const blank = {
     name: "",
     categoryId: "",
@@ -281,7 +283,7 @@ export default function ServicesPage() {
         ) : services.data?.length ? (
           services.data.map((s) => (
             <div
-              className="flex flex-wrap justify-between gap-3 border-b border-slate-100 py-3 text-sm"
+              className="ws-user-row"
               key={s.id}
             >
               <div>
@@ -291,7 +293,7 @@ export default function ServicesPage() {
                   menit · {s.isActive ? "Aktif" : "Nonaktif"}
                 </p>
               </div>
-              <div className="flex gap-3">
+              <div className="ws-user-actions">
                 <button
                   onClick={() => {
                     setEditing(s.id);
@@ -317,27 +319,20 @@ export default function ServicesPage() {
                     });
                   }}
                 >
-                  Edit
+                  <Pencil size={14}/> Edit
                 </button>
                 <button
                   disabled={busy}
-                  onClick={() =>
-                    action(`/admin/services/${s.id}`, "patch", {
-                      isActive: !s.isActive,
-                    })
-                  }
+                  onClick={() => setConfirmService({ service: s, action: "status" })}
                 >
-                  {s.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  <Power size={14}/> {s.isActive ? "Nonaktifkan" : "Aktifkan"}
                 </button>
                 <button
                   disabled={busy}
-                  className="text-red-700"
-                  onClick={() => {
-                    if (window.confirm(`Hapus layanan ${s.name}?`))
-                      action(`/admin/services/${s.id}`, "delete");
-                  }}
+                  className="is-danger"
+                  onClick={() => setConfirmService({ service: s, action: "delete" })}
                 >
-                  Hapus
+                  <Trash2 size={14}/> Hapus
                 </button>
               </div>
             </div>
@@ -358,6 +353,7 @@ export default function ServicesPage() {
           </button>
         </div>
       </Panel>
+      {confirmService && <div className="ws-modal-backdrop" onClick={() => setConfirmService(null)}><section role="dialog" aria-modal="true" aria-label="Konfirmasi layanan" className="ws-modal-card" onClick={(event) => event.stopPropagation()}><span className="ws-eyebrow">KELOLA LAYANAN</span><h3>{confirmService.action === "delete" ? "Hapus layanan?" : confirmService.service.isActive ? "Nonaktifkan layanan?" : "Aktifkan layanan?"}</h3><p>{confirmService.service.name}</p><p>{confirmService.action === "delete" ? "Layanan dihapus dari katalog. Riwayat booking tetap tersimpan." : "Perubahan langsung terlihat di katalog pelanggan."}</p><ErrorNotice message={error}/><div className="ws-modal-actions"><button type="button" onClick={() => setConfirmService(null)}>Batal</button><button type="button" disabled={busy} onClick={async () => { const { service, action: kind } = confirmService; if (await action(`/admin/services/${service.id}`, kind === "delete" ? "delete" : "patch", kind === "status" ? { isActive: !service.isActive } : undefined)) setConfirmService(null); }}>{busy ? "Menyimpan…" : "Ya, lanjutkan"}</button></div></section></div>}
     </div>
   );
 }

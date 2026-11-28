@@ -33,7 +33,7 @@ export default function RegisterPage() {
       const { confirmPassword, ...body } = formData;
       void confirmPassword;
       await api.post("/auth/register", body);
-      router.push(`/verify-otp?email=${encodeURIComponent(formData.email)}`);
+      router.push(`/login?registered=1`);
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -160,7 +160,7 @@ export default function RegisterPage() {
         </button>
       </form>
       <p className="t-auth-note">
-        <ShieldCheck size={16} /> Kode verifikasi akan dikirim ke email Anda.
+        <ShieldCheck size={16} /> Akun langsung siap digunakan setelah pendaftaran.
         Pastikan alamat email dan nomor telepon sudah benar.
       </p>
       <div className="t-auth-divider">SUDAH BERGABUNG?</div>

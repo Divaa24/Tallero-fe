@@ -35,7 +35,7 @@ const steps = [
   },
   {
     title: "Datang, kami tangani",
-    text: "Tunjukkan QR booking saat check-in. Pantau progres dan tinjau persetujuan pekerjaan tambahan dari akun Anda.",
+    text: "Tunjukkan kode booking saat datang. Pantau progres dan tinjau persetujuan pekerjaan tambahan dari akun Anda.",
   },
   {
     title: "Kembali nyaman di jalan",
@@ -45,7 +45,7 @@ const steps = [
 const faqs = [
   [
     "Bagaimana cara membuat booking servis?",
-    "Buat akun atau masuk terlebih dahulu. Pilih kendaraan, outlet, layanan, dan slot yang tersedia. Setelah booking berhasil, Anda akan mendapatkan QR untuk check-in di bengkel.",
+    "Buat akun atau masuk terlebih dahulu. Pilih kendaraan, outlet, layanan, dan slot yang tersedia. Setelah booking berhasil, staf akan melakukan check-in saat Anda tiba di bengkel.",
   ],
   [
     "Apakah biaya tambahan langsung dikerjakan?",

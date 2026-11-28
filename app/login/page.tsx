@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth, homeForRole } from "@/components/AuthProvider";
 import { postSession, errorMessage } from "@/lib/api";
 import { AuthShell } from "@/components/public/AuthShell";
@@ -10,10 +10,11 @@ import { PasswordField } from "@/components/public/AuthFields";
 import { ShieldCheck } from "lucide-react";
 import type { Envelope, User } from "@/lib/types";
 
-export default function LoginPage() {
+function LoginForm() {
   const [formData, setFormData] = useState({ email: "", password: "" });
 
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { acceptSession } = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,6 +68,7 @@ export default function LoginPage() {
           {error}
         </div>
       )}
+      {searchParams.has("registered") && <p role="status" className="t-auth-success">Akun berhasil dibuat. Silakan masuk dengan email dan password Anda.</p>}
       <form
         className="t-auth-form"
         onSubmit={handleSubmit}
@@ -121,4 +123,7 @@ export default function LoginPage() {
       </p>
     </AuthShell>
   );
+}
+export default function LoginPage() {
+  return <Suspense fallback={<p>Menyiapkan halaman masuk…</p>}><LoginForm /></Suspense>;
 }

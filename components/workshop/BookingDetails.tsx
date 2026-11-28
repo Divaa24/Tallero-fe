@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import { api, API_BASE_URL, downloadFile, errorMessage } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { useApi } from "@/hooks/use-api";
@@ -31,7 +30,6 @@ export default function BookingDetails({
   const { user } = useAuth();
   const resource = useApi<Booking>(`/bookings/${id}`);
   const b = resource.data;
-  const qr = useApi<{ code: string; qrPayload: string }>(user?.role === "CUSTOMER" && b?.status === "PENDING" ? `/bookings/${id}/qr` : null);
   const photos = useApi<Photo[]>(`/bookings/${id}/photos`);
   const payments = useApi<Payment[]>(
     user?.role === "MECHANIC" ? null : `/bookings/${id}/payments`,
@@ -51,7 +49,6 @@ export default function BookingDetails({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [mechanicId, setMechanicId] = useState("");
-  const [odometer, setOdometer] = useState("");
   const [itemType, setItemType] = useState<"SERVICE" | "SPAREPART">("SERVICE");
   const [itemId, setItemId] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -62,9 +59,9 @@ export default function BookingDetails({
   }, []);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
-  const [decisions, setDecisions] = useState<
-    Record<number, "APPROVE" | "REJECT">
-  >({});
+  const [decisionTarget, setDecisionTarget] = useState<{ itemId: number; name: string; decision: "APPROVE" | "REJECT" } | null>(null);
+  const [otherDecisions, setOtherDecisions] = useState<Record<number, "APPROVE" | "REJECT">>({});
+  const [approvalNote, setApprovalNote] = useState("");
   const refresh = () => {
     resource.reload();
     photos.reload();
@@ -107,12 +104,35 @@ export default function BookingDetails({
       setBusy(false);
     }
   }
+  async function submitDecision() {
+    if (!decisionTarget || busy) return;
+    const pendingItems = b?.items.filter((item) => item.approvalStatus === "PENDING_APPROVAL") ?? [];
+    if (pendingItems.some((item) => item.id !== decisionTarget.itemId && !otherDecisions[item.id])) {
+      setError("Pilih Setujui atau Tolak untuk semua pekerjaan tambahan.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await api.post(`/bookings/${id}/approvals`, {
+        decisions: pendingItems.map((item) => ({
+          itemId: item.id,
+          decision: item.id === decisionTarget.itemId ? decisionTarget.decision : otherDecisions[item.id],
+        })),
+        ...(user?.role === "ADMIN" ? { note: approvalNote.trim() } : {}),
+      });
+      setDecisionTarget(null);
+      setOtherDecisions({});
+      setApprovalNote("");
+      refresh();
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
   if (resource.loading) return <p className="p-4">Memuat booking…</p>;
   if (!b) return <ErrorNotice message={resource.error} />;
-  const bookingDay = new Intl.DateTimeFormat("en-CA", { timeZone: b.outlet.timezone || "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(b.scheduledAt));
-  const currentDay = new Intl.DateTimeFormat("en-CA", { timeZone: b.outlet.timezone || "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
-  const checkInOpens = new Date(b.scheduledAt).getTime() - 60 * 60 * 1000;
-  const canCheckIn = bookingDay === currentDay && now >= checkInOpens;
   const staff =
     user?.role === "ADMIN" ||
     (user?.role === "MECHANIC" && b.mechanicId === user.id);
@@ -150,8 +170,7 @@ export default function BookingDetails({
 
       {user?.role === "CUSTOMER" && b.status === "PENDING" && (
         <section className="ws-checkin-ticket" aria-label="Bukti booking untuk check-in">
-          <div><span className="ws-eyebrow">BUKTI KUNJUNGAN</span><h3>Tunjukkan saat tiba di bengkel</h3><p>Staf memindai QR untuk membuka halaman check-in admin, atau mencari kode booking berikut. Check-in tersedia pada hari kunjungan.</p><strong>{b.code}</strong></div>
-          {qr.data?.qrPayload ? <div className="ws-qr" role="img" aria-label="QR check-in booking"><QRCodeSVG value={`${typeof window !== "undefined" ? window.location.origin : ""}/admin/bookings?qr=${encodeURIComponent(qr.data.qrPayload)}`} size={144} marginSize={1} /></div> : <span>{qr.loading ? "Menyiapkan QR…" : qr.error || "QR belum tersedia"}</span>}
+          <div><span className="ws-eyebrow">BUKTI KUNJUNGAN</span><h3>Tunjukkan kode ini saat tiba</h3><p>Staf mencari booking Anda lalu menekan tombol check-in. Simpan kode ini agar mudah ditemukan.</p><strong>{b.code}</strong></div>
         </section>
       )}
 
@@ -178,23 +197,7 @@ export default function BookingDetails({
             </span>
             <span>{rupiah(i.subtotal)}</span>
             {i.approvalStatus === "PENDING_APPROVAL" &&
-              (user?.role === "CUSTOMER" || user?.role === "ADMIN") && (
-                <select
-                  aria-label={`Keputusan ${i.nameSnapshot}`}
-                  className={inputClass}
-                  value={decisions[i.id] || ""}
-                  onChange={(e) =>
-                    setDecisions({
-                      ...decisions,
-                      [i.id]: e.target.value as "APPROVE" | "REJECT",
-                    })
-                  }
-                >
-                  <option value="">Pilih keputusan</option>
-                  <option value="APPROVE">Setujui</option>
-                  <option value="REJECT">Tolak</option>
-                </select>
-              )}
+              (user?.role === "CUSTOMER" || user?.role === "ADMIN") && <div className="ws-approval-actions"><button type="button" onClick={() => { setDecisionTarget({ itemId: i.id, name: i.nameSnapshot, decision: "APPROVE" }); setOtherDecisions({}); setError(""); }}>Setujui</button><button type="button" onClick={() => { setDecisionTarget({ itemId: i.id, name: i.nameSnapshot, decision: "REJECT" }); setOtherDecisions({}); setError(""); }}>Tolak</button></div>}
           </li>
         ))}
       </ul>
@@ -222,28 +225,6 @@ export default function BookingDetails({
               Batalkan booking
             </button>
           )}
-        {!!pending.length &&
-          (user?.role === "CUSTOMER" || user?.role === "ADMIN") && (
-            <button
-              disabled={
-                busy ||
-                pending.some((i) => !decisions[i.id]) ||
-                (user?.role === "ADMIN" && note.trim().length < 10)
-              }
-              className={buttonClass}
-              onClick={() =>
-                run(`/bookings/${id}/approvals`, {
-                  decisions: pending.map((i) => ({
-                    itemId: i.id,
-                    decision: decisions[i.id],
-                  })),
-                  ...(user?.role === "ADMIN" ? { note } : {}),
-                })
-              }
-            >
-              Kirim keputusan item
-            </button>
-          )}
         {b.status === "READY_FOR_PICKUP" &&
           b.paymentStatus === "UNPAID" &&
           user?.role === "CUSTOMER" && (
@@ -252,7 +233,7 @@ export default function BookingDetails({
               className={buttonClass}
               onClick={() => online()}
             >
-              Bayar online
+              {payments.data?.some((payment) => payment.type === "INVOICE" && payment.orderId.includes("-INV2-") && payment.status === "PENDING" && payment.expiresAt && new Date(payment.expiresAt).getTime() > now + 120000) ? "Lanjutkan pembayaran online" : "Bayar online"}
             </button>
           )}
         {b.status === "READY_FOR_PICKUP" &&
@@ -291,6 +272,7 @@ export default function BookingDetails({
           </button>
         )}
       </div>
+      {decisionTarget && <div className="ws-modal-backdrop" onClick={() => setDecisionTarget(null)}><section className="ws-modal-card" role="dialog" aria-modal="true" aria-label={`Konfirmasi ${decisionTarget.decision === "APPROVE" ? "persetujuan" : "penolakan"} sparepart`} onClick={(event) => event.stopPropagation()}><span className="ws-eyebrow">PEKERJAAN TAMBAHAN</span><h3>{pending.length > 1 ? "Periksa semua pekerjaan tambahan" : decisionTarget.decision === "APPROVE" ? "Setujui pekerjaan ini?" : "Tolak pekerjaan ini?"}</h3><p>{pending.length > 1 ? "Pilih keputusan untuk setiap item agar mekanik bisa melanjutkan." : decisionTarget.name}</p><div className="ws-approval-list">{pending.map((item) => { const selected = item.id === decisionTarget.itemId ? decisionTarget.decision : otherDecisions[item.id]; return <div className="ws-approval-row" key={item.id}><div><strong>{item.nameSnapshot}</strong><span>{rupiah(item.subtotal)}</span></div><div className="ws-approval-actions"><button type="button" className={selected === "APPROVE" ? "is-selected" : ""} onClick={() => item.id === decisionTarget.itemId ? setDecisionTarget({ ...decisionTarget, decision: "APPROVE" }) : setOtherDecisions({ ...otherDecisions, [item.id]: "APPROVE" })}>Setujui</button><button type="button" className={selected === "REJECT" ? "is-selected" : ""} onClick={() => item.id === decisionTarget.itemId ? setDecisionTarget({ ...decisionTarget, decision: "REJECT" }) : setOtherDecisions({ ...otherDecisions, [item.id]: "REJECT" })}>Tolak</button></div></div>; })}</div><ErrorNotice message={error} />{user?.role === "ADMIN" && <Field label="Alasan keputusan atas nama pelanggan"><textarea className={inputClass} minLength={10} value={approvalNote} onChange={(event) => setApprovalNote(event.target.value)} placeholder="Catat alasan dan persetujuan pelanggan" /></Field>}<div className="ws-modal-actions"><button type="button" onClick={() => setDecisionTarget(null)}>Kembali</button><button type="button" disabled={busy || pending.some((item) => item.id !== decisionTarget.itemId && !otherDecisions[item.id]) || (user?.role === "ADMIN" && approvalNote.trim().length < 10)} onClick={submitDecision}>{busy ? "Menyimpan…" : pending.length > 1 ? "Simpan semua keputusan" : decisionTarget.decision === "APPROVE" ? "Ya, setujui" : "Ya, tolak"}</button></div></section></div>}
       {user?.role === "CUSTOMER" && b.status === "PENDING" && <details className="ws-booking-cancel"><summary>Perlu membatalkan kunjungan?</summary><p>Booking yang dibatalkan tidak dapat dipulihkan. Anda dapat membuat jadwal baru kapan saja.</p><Field label="Alasan pembatalan"><textarea className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ceritakan alasan singkat" /></Field><button disabled={busy || !note.trim()} className={buttonClass} onClick={() => run(`/bookings/${id}/cancel`, { reason: note })}>Batalkan booking</button></details>}
       {(user?.role === "ADMIN" || user?.role === "MECHANIC") &&
         b.status === "PENDING" && (
@@ -299,13 +281,13 @@ export default function BookingDetails({
               Pelanggan sudah tiba di bengkel?
             </span>
             <button
-              disabled={busy || !canCheckIn}
+              disabled={busy}
               className={buttonClass}
               onClick={() => run("/bookings/check-in", { bookingId: id })}
             >
               Check-in booking ini ({b.code})
             </button>
-            {!canCheckIn && <span className="text-sm text-slate-600">Check-in dibuka pada hari jadwal, mulai 60 menit sebelumnya. Jadwal: {dateTime(b.scheduledAt)}.</span>}
+            <span className="text-sm text-slate-600">Lakukan check-in saat pelanggan benar-benar datang. Jadwal semula: {dateTime(b.scheduledAt)}.</span>
           </div>
         )}
       {["PENDING", "CHECKED_IN"].includes(b.status) && user?.role === "ADMIN" && (
@@ -362,31 +344,6 @@ export default function BookingDetails({
         )}
       {staff && working && (
         <div className="space-y-3 border-t border-slate-100 pt-4">
-          <Field label="Odometer (km)">
-            <input
-              className={inputClass}
-              type="number"
-              min={1}
-              value={odometer}
-              onChange={(e) => setOdometer(e.target.value)}
-            />
-          </Field>
-          <button
-            disabled={busy || !odometer}
-            className={buttonClass}
-            onClick={() =>
-              run(
-                `/bookings/${id}/inspection`,
-                {
-                  odometerKm: Number(odometer),
-                  ...(note ? { staffNotes: note } : {}),
-                },
-                "patch",
-              )
-            }
-          >
-            Simpan inspeksi
-          </button>
           <div className="grid gap-3 sm:grid-cols-2">
             {["BEFORE", "AFTER"].map((type) => (
               <Field
@@ -532,7 +489,7 @@ export default function BookingDetails({
                 )[p.status] || p.status}{" "}
                 · {rupiah(p.amount)}
               </span>
-              {p.method === "MIDTRANS" && (
+              {p.method === "MIDTRANS" && p.status === "PENDING" && (
                 <button
                   disabled={busy}
                   className="text-tallero-teal"
@@ -607,7 +564,7 @@ export default function BookingDetails({
               className={buttonClass}
               onClick={() => online(true)}
             >
-              Beri tip Rp10.000
+              {payments.data?.some((payment) => payment.type === "TIP" && payment.orderId.includes("-TIP2-") && payment.status === "PENDING" && payment.expiresAt && new Date(payment.expiresAt).getTime() > now + 120000) ? "Lanjutkan pembayaran tip Rp10.000" : "Beri tip Rp10.000"}
             </button>
           </div>
         )}

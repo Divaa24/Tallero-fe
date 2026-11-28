@@ -87,6 +87,7 @@
 .t-brand-light {
   color: #fff;
 }
+.t-auth-success { padding: 13px 16px; border: 1px solid #b8ddc8; border-radius: 10px; background: #edf8f1; color: #285d42; font-size: 13px; line-height: 1.5; }
 .t-eyebrow {
   display: flex;
   align-items: center;

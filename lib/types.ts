@@ -128,6 +128,7 @@ export interface Payment {
   type: "INVOICE" | "TIP";
   method: string;
   redirectUrl?: string;
+    expiresAt?: string | null;
 }
 export const statusLabels: Record<BookingStatus, string> = {
   PENDING: "Terjadwal",

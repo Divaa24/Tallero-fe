@@ -128,7 +128,7 @@ function Dashboard() {
           <div>
             <h2>Servis yang sedang berjalan</h2>
             <p>
-              Persetujuan pekerjaan, QR check-in, dan pembayaran tersedia pada
+              Persetujuan pekerjaan, check-in manual, dan pembayaran tersedia pada
               detail servis.
             </p>
           </div>

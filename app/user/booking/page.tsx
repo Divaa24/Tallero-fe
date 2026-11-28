@@ -231,13 +231,13 @@ function BookingForm() {
             <Empty>Belum ada layanan tersedia.</Empty>
           )}
           <details className="ws-booking-parts" open={partsOpen} onToggle={(event) => setPartsOpen(event.currentTarget.open)}>
-            <summary><strong>Perlu suku cadang juga?</strong><span>Opsional · pilih barang jika Anda sudah tahu yang dibutuhkan</span></summary>
+            <summary><strong>Perlu sparepart juga?</strong><span>Opsional · pilih barang jika Anda sudah tahu yang dibutuhkan</span></summary>
             <p className="text-sm text-slate-600">Belum yakin? Lewati bagian ini. Mekanik akan memeriksa kendaraan dan meminta persetujuan Anda sebelum memasang barang tambahan.</p>
-            <Link href="/user/spareparts" className="text-sm text-tallero-teal">Lihat katalog suku cadang</Link>
+            <Link href="/user/spareparts" className="text-sm text-tallero-teal">Lihat katalog sparepart</Link>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {spareparts.data?.map((part) => (
               <label key={part.id} className="rounded-xl border border-slate-200 p-4">
-                {partImage(part.sku) && <Image src={partImage(part.sku)!} alt={part.name} width={180} height={100} className="mb-3 h-24 w-full rounded-lg object-cover" />}
+                {partImage(part.sku, part.name) && <Image src={partImage(part.sku, part.name)!} alt={part.name} width={180} height={100} className="mb-3 h-24 w-full rounded-lg object-cover" />}
                 <strong className="block text-sm">{part.name}</strong>
                 <span className="block text-xs text-slate-500">{rupiah(part.price)} / {part.unit}</span>
                 <span className="block text-xs text-slate-500">{part.inStock ? "Tersedia" : "Stok habis"}</span>

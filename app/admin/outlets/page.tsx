@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowUpRight, MapPin, Pencil, Trash2 } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { useApi } from "@/hooks/use-api";
 import type { Outlet } from "@/lib/types";
@@ -15,6 +16,7 @@ import {
 export default function OutletsPage() {
   const outlets = useApi<Outlet[]>("/admin/outlets?limit=100");
   const [editing, setEditing] = useState<number | null>(null);
+  const [confirmOutlet, setConfirmOutlet] = useState<Outlet | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const blank = {
@@ -57,7 +59,7 @@ export default function OutletsPage() {
   }
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-tallero-navy">Outlet bengkel</h1>
+      <div className="ws-page-heading"><div><p className="ws-eyebrow">LOKASI BENGKEL</p><h1>Outlet bengkel</h1><p>Kelola lokasi, jam buka, dan kapasitas booking setiap cabang.</p></div><MapPin size={30} className="text-tallero-teal" /></div>
       <ErrorNotice message={error || outlets.error} />
       <Panel collapsible title={editing ? "Edit outlet" : "Tambah outlet"}>
         <form
@@ -285,7 +287,7 @@ export default function OutletsPage() {
             {outlets.data.map((o) => (
               <div
                 key={o.id}
-                className="space-y-3 rounded-xl border border-slate-200 p-4"
+                className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <h3 className="font-bold text-tallero-navy">{o.name}</h3>
                 <p className="text-sm text-slate-500">{o.address}</p>
@@ -296,7 +298,7 @@ export default function OutletsPage() {
                   Kapasitas {o.slotCapacity} per slot ·{" "}
                   {o.isActive ? "Aktif" : "Nonaktif"}
                 </p>
-                <div className="flex gap-3 text-sm">
+                <div className="ws-user-actions">
                   <button
                     onClick={() => {
                       setEditing(o.id);
@@ -317,18 +319,15 @@ export default function OutletsPage() {
                       });
                     }}
                   >
-                    Edit
+                    <Pencil size={14}/> Edit
                   </button>
-                  <Link href="/admin/bookings">Lihat booking</Link>
+                  <Link className="ws-action-link" href="/admin/bookings" aria-label={`Lihat booking ${o.name}`}>Lihat booking <ArrowUpRight size={14}/></Link>
                   <button
-                    className="text-red-700"
+                    className="is-danger"
                     disabled={busy}
-                    onClick={() => {
-                      if (window.confirm(`Hapus outlet ${o.name}?`))
-                        action(`/admin/outlets/${o.id}`, "delete");
-                    }}
+                    onClick={() => setConfirmOutlet(o)}
                   >
-                    Hapus
+                    <Trash2 size={14}/> Hapus
                   </button>
                 </div>
               </div>
@@ -338,6 +337,7 @@ export default function OutletsPage() {
           <Empty>Belum ada outlet.</Empty>
         )}
       </Panel>
+      {confirmOutlet && <div className="ws-modal-backdrop" onClick={() => setConfirmOutlet(null)}><section role="dialog" aria-modal="true" aria-label="Konfirmasi outlet" className="ws-modal-card" onClick={(event) => event.stopPropagation()}><span className="ws-eyebrow">KELOLA OUTLET</span><h3>Hapus outlet?</h3><p>{confirmOutlet.name} · {confirmOutlet.address}</p><p>Cabang dihapus dari pilihan booking baru. Data booking lama tetap tersimpan.</p><ErrorNotice message={error}/><div className="ws-modal-actions"><button type="button" onClick={() => setConfirmOutlet(null)}>Batal</button><button type="button" disabled={busy} onClick={async () => { if (await action(`/admin/outlets/${confirmOutlet.id}`, "delete")) setConfirmOutlet(null); }}>{busy ? "Menyimpan…" : "Hapus outlet"}</button></div></section></div>}
     </div>
   );
 }

@@ -2,15 +2,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth, homeForRole, RequireRole } from "./AuthProvider";
+import { RequireRole } from "./AuthProvider";
 import { api, postSession, clearSession, errorMessage } from "@/lib/api";
-import type { Envelope, User } from "@/lib/types";
+import type { Envelope } from "@/lib/types";
 import { buttonClass, inputClass, ErrorNotice, Field } from "./workshop/ui";
 
-type Kind =
-  "verify-otp" | "forgot-password" | "reset-password" | "change-password";
+type Kind = "forgot-password" | "reset-password" | "change-password";
 const titles: Record<Kind, string> = {
-  "verify-otp": "Verifikasi email",
   "forgot-password": "Lupa password",
   "reset-password": "Atur ulang password",
   "change-password": "Ganti password",
@@ -18,9 +16,7 @@ const titles: Record<Kind, string> = {
 export default function AuthForm({ kind }: { kind: Kind }) {
   const params = useSearchParams();
   const router = useRouter();
-  const { acceptSession } = useAuth();
   const [email, setEmail] = useState(params.get("email") || "");
-  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [current, setCurrent] = useState("");
@@ -41,13 +37,7 @@ export default function AuthForm({ kind }: { kind: Kind }) {
     setBusy(true);
     setMessage("");
     try {
-      if (kind === "verify-otp") {
-        const response = await postSession<
-          Envelope<{ accessToken: string; user: User }>
-        >("/auth/verify-otp", { email, code });
-        acceptSession(response.data.data);
-        router.replace(homeForRole(response.data.data.user.role));
-      } else if (kind === "forgot-password") {
+      if (kind === "forgot-password") {
         const response = await api.post<Envelope<{ message: string }>>(
           "/auth/forgot-password",
           { email },
@@ -85,7 +75,7 @@ export default function AuthForm({ kind }: { kind: Kind }) {
         </p>
       )}
       <form onSubmit={submit} className="space-y-4">
-        {(kind === "verify-otp" || kind === "forgot-password") && (
+        {kind === "forgot-password" && (
           <Field label="Email">
             <input
               className={inputClass}
@@ -95,24 +85,6 @@ export default function AuthForm({ kind }: { kind: Kind }) {
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-        )}
-        {kind === "verify-otp" && (
-          <>
-            <p className="text-sm text-slate-500">
-              Masukkan kode enam digit yang dikirim ke email Anda.
-            </p>
-            <Field label="Kode OTP">
-              <input
-                className={inputClass}
-                required
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </Field>
-          </>
         )}
         {kind === "change-password" && (
           <Field label="Password saat ini">
@@ -154,30 +126,6 @@ export default function AuthForm({ kind }: { kind: Kind }) {
         <button className={buttonClass} disabled={busy}>
           {busy ? "Memproses…" : "Kirim"}
         </button>
-        {kind === "verify-otp" && (
-          <button
-            type="button"
-            disabled={busy}
-            className="ml-3 text-sm text-tallero-teal"
-            onClick={async () => {
-              setBusy(true);
-              setError("");
-              try {
-                const r = await api.post<Envelope<{ message: string }>>(
-                  "/auth/resend-otp",
-                  { email },
-                );
-                setMessage(r.data.data.message);
-              } catch (e) {
-                setError(errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Kirim ulang OTP
-          </button>
-        )}
       </form>
       <Link href="/login" className="block text-sm text-tallero-teal">
         Kembali ke login
